@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c8102e">
+  <title>Our Little Christmas ♡</title>
+  <link rel="icon" type="image/png" href="assets/stickers/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/calendar.css">
+  <link rel="stylesheet" href="css/modal.css">
+  <!-- Firebase (compat): scripts normales, funcionan abriendo el archivo con doble clic -->
+  <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
+  <!-- Código del proyecto, en orden -->
+  <script defer src="js/config/firebase.js"></script>
+  <script defer src="js/utils/helpers.js"></script>
+  <script defer src="js/utils/effects.js"></script>
+  <script defer src="js/app/access.js"></script>
+  <script defer src="js/app/calendar.js"></script>
+  <script defer src="js/app/content.js"></script>
+  <script defer src="js/app/main.js"></script>
+</head>
+<body>
+  <div id="snow" class="snow-layer" aria-hidden="true"></div>
+  <p id="bootWarning" class="boot-warning">No se pudo cargar la página. Revisa tu conexión a internet y recarga.</p>
+
+  <!-- Pantalla de acceso -->
+  <section id="loginView" class="login-screen">
+    <div class="lights" aria-hidden="true"></div>
+    <div id="loginCard" class="login-card">
+      <img class="login-sticker" src="assets/stickers/04-casita.png" alt="" aria-hidden="true">
+      <h1 class="login-title">Our Little Christmas</h1>
+      <p class="login-copy">Un rinconcito hecho solo para ti, <span id="loginName">Yin Coral</span>.</p>
+      <form id="pinForm" onsubmit="return false" novalidate>
+        <label for="pinInput">Nuestra clave secreta</label>
+        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" required>
+        <button id="pinButton" class="button button-red full" type="submit">Abrir mi diciembre</button>
+        <p id="loginError" class="error-message" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Página principal -->
+  <div id="appView" class="site hidden">
+    <header class="topbar">
+      <a class="brand" href="#inicio"><img src="assets/stickers/02-gorrito.png" alt="" aria-hidden="true"><span class="brand-text">our little christmas <span aria-hidden="true">♡</span></span></a>
+      <button id="menuToggle" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+      <nav id="mainNav" class="main-nav">
+        <a href="#calendario">Calendario</a><a href="#cartas">Cartitas</a><a href="#musica">Música</a><a href="#recuerdos">Recuerdos</a>
+        <button id="logoutButton" class="nav-logout">Salir</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="inicio" class="hero">
+        <div class="lights" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <p class="hero-eyebrow">✦ Para <span id="heroEyebrow">ti</span> ♡</p>
+            <h1 id="heroTitle" class="hero-title">Feliz Navidad,<br>mi amor.</h1>
+            <p id="heroMessage" class="hero-message">24 pequeños momentos para recordarte lo especial que eres para mí.</p>
+            <div class="hero-actions">
+              <a class="button button-white" href="#calendario">Ver mis sorpresas</a>
+              <p id="countdown" class="countdown"></p>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="photo-stack">
+              <figure class="photo-frame"><img id="heroPhoto" src="assets/images/snoopy.jpg" alt=""><figcaption>Feliz Navidad ♡</figcaption></figure>
+              <img class="float-sticker fs1" src="assets/stickers/03-woodstock.png" alt="">
+              <img class="float-sticker fs2" src="assets/stickers/08-muerdago.png" alt="">
+              <img class="float-sticker fs3" src="assets/stickers/06-regalo.png" alt="">
+            </div>
+            <span class="twinkle t1">✦</span><span class="twinkle t2">✧</span><span class="twinkle t3">✦</span>
+          </div>
+        </div>
+        <div class="hero-wave" aria-hidden="true"></div>
+      </section>
+
+      <section id="calendario" class="section calendar-section">
+        <div class="wrap">
+          <h2 class="section-title">Nuestro diciembre</h2>
+          <p id="calendarSubtitle" class="section-sub">Cada día guarda un regalito para ti.</p>
+
+          <div class="progress-card">
+            <div class="progress-head">
+              <span>Sorpresas descubiertas</span>
+              <strong><span id="progressCount">0</span> de <span id="progressTotal">24</span></strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+              <div id="progressBar" class="progress-fill"><img class="progress-star" src="assets/stickers/03-woodstock.png" alt=""></div>
+            </div>
+            <div id="progressDots" class="progress-dots" aria-hidden="true"></div>
+            <p id="progressText" class="progress-text">Tu historia de diciembre comienza aquí.</p>
+          </div>
+
+          <div id="calendarGrid" class="calendar-grid" aria-live="polite"><p class="loading">Envolviendo tus regalos…</p></div>
+          <p class="legend"><span><i class="dot dot-ready"></i>Lista para abrir</span><span><i class="dot dot-open"></i>Abierta</span><span><i class="dot dot-locked"></i>Todavía no</span></p>
+        </div>
+      </section>
+
+      <section id="cartas" class="section band">
+        <div class="wrap split">
+          <div><h2 class="section-title left">Cartitas para ti</h2><p class="section-sub left">Palabras que merecen quedarse escritas.</p></div>
+          <div id="lettersList" class="letter-list"></div>
+        </div>
+      </section>
+
+      <section id="musica" class="section">
+        <div class="wrap music">
+          <div class="vinyl" aria-hidden="true"><img src="assets/stickers/07-abrazo.png" alt=""></div>
+          <div class="music-info">
+            <h2 class="section-title left">Nuestra música</h2>
+            <p id="playlistDescription" class="section-sub left" style="margin-bottom:0">Hay canciones que se sienten como un abrazo.</p>
+            <p id="songTitle" class="song-title hidden"></p>
+            <p id="songArtist" class="song-artist hidden"></p>
+            <div id="musicEmbed" class="music-embed hidden"></div>
+            <a id="playlistLink" class="button button-red" href="#" target="_blank" rel="noopener">♫ Escuchar</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="recuerdos" class="section band">
+        <div class="wrap">
+          <h2 class="section-title">Un poquito de nosotros</h2>
+          <p class="section-sub">Momentos que quiero guardar cerquita del corazón.</p>
+          <div id="memoryGallery" class="memory-gallery"></div>
+        </div>
+      </section>
+
+      <section class="closing">
+        <img class="closing-sticker" src="assets/stickers/09-beso.png" alt="" aria-hidden="true">
+        <h2 id="closingMessage">Mi lugar favorito siempre será contigo.</h2>
+        <p>Con amor, para <span id="closingName">Yin Coral</span><span id="closingFrom"></span>.</p>
+      </section>
+    </main>
+    <footer class="footer"><span>Hecho con amor</span><span>Our Little Christmas <span id="footerYear"></span></span><a href="#inicio">Volver arriba ↑</a></footer>
+  </div>
+
+  <!-- Modal de sorpresa -->
+  <div id="surpriseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close="true"></div>
+    <div class="modal-wrap">
+      <img id="modalSticker" class="modal-sticker" src="assets/stickers/02-gorrito.png" alt="" aria-hidden="true">
+      <article class="surprise-card">
+        <button id="closeModal" class="modal-close" aria-label="Cerrar">×</button>
+        <p id="modalDay" class="modal-day">Día 1 de diciembre</p>
+        <h2 id="modalTitle">Una sorpresa para ti</h2>
+        <div id="modalContent" class="modal-content"></div>
+        <p id="modalSignature" class="modal-signature">Con mucho amor, siempre ♡</p>
+      </article>
+    </div>
+  </div>
+</body>
+</html>

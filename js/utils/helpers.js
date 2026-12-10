@@ -1,0 +1,153 @@
+// Utilidades compartidas
+window.OLC = window.OLC || {};
+
+OLC.helpers = {
+  $: id => document.getElementById(id),
+
+  escapeHtml: value => String(value ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+
+  safeUrl: value => {
+    const v = String(value || "");
+    // Fotos guardadas en Firestore como imagen comprimida (data:image/jpeg;base64,...)
+    if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) return v;
+    try { const u = new URL(v); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; }
+    catch { return ""; }
+  },
+
+  // Reduce una foto a máx. 1000 px y la convierte en JPEG ligero (~100-200 KB)
+  // para guardarla directamente en Firestore, sin necesidad de Storage.
+  compressImage(file, maxSize = 1000) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error(`${file.name} no es una imagen válida.`));
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let q = 0.75, data = canvas.toDataURL("image/jpeg", q);
+          while (data.length > 220000 && q > 0.4) { q -= 0.1; data = canvas.toDataURL("image/jpeg", q); }
+          resolve(data);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  },
+
+  // ---------- Stickers de Snoopy (recortes de assets/images) ----------
+  STICKERS: ["01-baile", "02-gorrito", "03-woodstock", "04-casita", "05-luces", "06-regalo", "07-abrazo", "08-muerdago", "09-beso"]
+    .map(n => `assets/stickers/${n}.png`),
+  sticker(i) { const l = OLC.helpers.STICKERS; return l[((Number(i) || 0) % l.length + l.length) % l.length]; },
+
+  // Fotos de portada disponibles (Configuración → Foto de portada)
+  HERO_IMAGES: ["assets/images/snoopy.jpg", "assets/images/snoopy2.jpg", "assets/images/snoopy3.jpg"],
+
+  // Convierte un enlace de Spotify o YouTube en un reproductor incrustado.
+  embedUrl(value) {
+    const link = OLC.helpers.safeUrl(value);
+    if (!link || link.startsWith("data:")) return null;
+    let u; try { u = new URL(link); } catch { return null; }
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "open.spotify.com") {
+      const m = u.pathname.match(/\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
+      if (m) return { kind: "spotify", src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, height: ["track", "episode"].includes(m[1]) ? 152 : 352 };
+    }
+    let id = "";
+    if (host === "youtu.be") id = u.pathname.slice(1);
+    else if (host.endsWith("youtube.com")) id = u.searchParams.get("v") || (u.pathname.match(/\/(?:embed|shorts)\/([\w-]+)/) || [])[1] || "";
+    if (/^[\w-]{6,}$/.test(id)) return { kind: "video", src: `https://www.youtube-nocookie.com/embed/${id}`, height: 0 };
+    const list = u.searchParams.get("list");
+    if (host.endsWith("youtube.com") && /^[\w-]{6,}$/.test(list || "")) return { kind: "video", src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, height: 0 };
+    return null;
+  },
+  iframeHtml(embed) {
+    if (!embed) return "";
+    const style = embed.height ? ` style="height:${embed.height}px"` : "";
+    return `<iframe src="${embed.src}"${style} loading="lazy" title="Reproductor" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  },
+  embedHtml(embed, cls) {
+    return embed ? `<div class="${cls}${embed.kind === "video" ? " video" : ""}">${OLC.helpers.iframeHtml(embed)}</div>` : "";
+  },
+
+  // "miércoles, 9 de diciembre de 2026" (el calendario siempre es de diciembre)
+  formatDate(year, day, short = false) {
+    const d = new Date(year, 11, day);
+    return d.toLocaleDateString("es-MX", short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  },
+
+  // Año actual según el reloj de la computadora (se consulta cada vez, no se guarda).
+  currentYear: () => new Date().getFullYear(),
+
+  // Mensaje flotante
+  toast(text) {
+    let t = document.getElementById("toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = text; t.classList.add("show");
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2800);
+  },
+
+  // Texto sin acentos y en minúsculas, para filtrar
+  norm: v => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(),
+
+  pad: n => String(n).padStart(2, "0"),
+
+  // Clave válida: 4 a 12 letras o números (se usa como ID de documento).
+  isValidPin: pin => /^[A-Za-z0-9]{4,12}$/.test(pin),
+
+  wait: ms => new Promise(r => setTimeout(r, ms)),
+
+  firebaseMessage(err) {
+    const code = err?.code || "";
+    const map = {
+      "auth/invalid-credential": "Correo o contraseña incorrectos.",
+      "auth/invalid-login-credentials": "Correo o contraseña incorrectos.",
+      "auth/wrong-password": "Correo o contraseña incorrectos.",
+      "auth/user-not-found": "No existe un usuario con ese correo.",
+      "auth/invalid-email": "El correo no tiene un formato válido.",
+      "auth/too-many-requests": "Demasiados intentos. Espera unos minutos.",
+      "auth/network-request-failed": "Sin conexión. Revisa tu internet.",
+      "auth/operation-not-allowed": "Este método de acceso no está habilitado en Firebase Authentication.",
+      "auth/admin-restricted-operation": "Habilita el proveedor Anónimo en Firebase Authentication.",
+      "permission-denied": "Firebase negó el permiso. Publica las reglas de la carpeta firebase/.",
+      "unavailable": "Firebase no responde. Revisa tu conexión."
+    };
+    return map[code] || `Error inesperado${code ? ` (${code})` : ""}.`;
+  },
+
+  // Quita el aviso de arranque, o lo cambia si Firebase no cargó.
+  boot() {
+    const w = document.getElementById("bootWarning");
+    if (!w) return true;
+    if (OLC.firebaseMissing) {
+      w.textContent = "No se pudo conectar con Firebase. Revisa tu conexión a internet y recarga.";
+      w.style.animationDelay = "0s";
+      return false;
+    }
+    w.remove();
+    return true;
+  }
+};
+
+// Valores por defecto de Configuración (los usa la página y el panel)
+OLC.DEFAULT_SETTINGS = {
+  recipientName: "Yin Coral",
+  senderName: "",
+  welcomeTitle: "Feliz Navidad, mi amor.",
+  welcomeMessage: "24 pequeños momentos para recordarte lo especial que eres para mí.",
+  heroImage: 1,
+  totalDays: 24,
+  songTitle: "",
+  songArtist: "",
+  playlistUrl: "",
+  playlistDescription: "Hay canciones que se sienten como un abrazo.",
+  closingMessage: "Mi lugar favorito siempre será contigo.",
+  pinConfigured: false
+};

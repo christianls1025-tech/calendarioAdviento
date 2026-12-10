@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c8102e">
+  <title>Administración · Our Little Christmas</title>
+  <link rel="icon" type="image/png" href="assets/stickers/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/modal.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <!-- Firebase (compat): scripts normales, funcionan abriendo el archivo con doble clic -->
+  <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
+  <!-- Código del proyecto, en orden -->
+  <script defer src="js/config/firebase.js"></script>
+  <script defer src="js/utils/helpers.js"></script>
+  <script defer src="js/utils/effects.js"></script>
+  <script defer src="js/admin/cards.js"></script>
+  <script defer src="js/admin/settings.js"></script>
+  <script defer src="js/admin/main.js"></script>
+</head>
+<body class="admin-body">
+  <p id="bootWarning" class="boot-warning">No se pudo cargar la página. Revisa tu conexión a internet y recarga.</p>
+
+  <section id="adminLogin" class="login-screen alt">
+    <div class="lights" aria-hidden="true"></div>
+    <div id="adminLoginCard" class="login-card">
+      <img class="login-sticker" src="assets/stickers/02-gorrito.png" alt="" aria-hidden="true">
+      <h1 class="login-title">Panel de administración</h1>
+      <p class="login-copy">Inicia sesión para preparar las sorpresas.</p>
+      <form id="adminLoginForm" onsubmit="return false" novalidate>
+        <label>Correo electrónico<input id="adminEmail" type="email" required autocomplete="username" placeholder="tu@correo.com"></label>
+        <label>Contraseña<input id="adminPassword" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+        <button class="button button-red full" type="submit">Iniciar sesión</button>
+        <p id="adminLoginError" class="error-message" aria-live="polite"></p>
+      </form>
+      <a class="back-link" href="index.html">← Volver a la página</a>
+    </div>
+  </section>
+
+  <div id="adminApp" class="admin-layout hidden">
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="admin.html"><img src="assets/stickers/02-gorrito.png" alt=""><span>our little christmas ♡</span></a>
+      <nav class="side-nav">
+        <a class="side-link" href="#dashboard"><i aria-hidden="true">🏠</i><span>Resumen</span></a>
+        <a class="side-link" href="#cards"><i aria-hidden="true">🎁</i><span>Tarjetas</span></a>
+        <a class="side-link" href="#settings"><i aria-hidden="true">⚙️</i><span>Configuración</span></a>
+        <a class="side-link" href="index.html" target="_blank" rel="noopener"><i aria-hidden="true">👀</i><span>Ver página</span></a>
+      </nav>
+      <img class="side-sticker" src="assets/stickers/03-woodstock.png" alt="" aria-hidden="true">
+      <button class="side-logout" data-logout>Cerrar sesión</button>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-hero">
+        <div>
+          <h1>Hola ♡</h1>
+          <p id="todayText"></p>
+          <span id="adminUser" class="chip"></span>
+        </div>
+        <img src="assets/stickers/01-baile.png" alt="" aria-hidden="true">
+        <button class="button button-white button-sm top-logout" data-logout>Salir</button>
+      </header>
+
+      <section id="dashboard" class="admin-section">
+        <div class="admin-toolbar">
+          <div><h2>Resumen</h2><p>Gestiona el calendario de cada diciembre.</p></div>
+          <label class="year-control">Año
+            <select id="yearSelect" aria-label="Año del calendario"></select>
+          </label>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><img src="assets/stickers/04-casita.png" alt=""><div><span>Tarjetas creadas</span><strong id="statTotal">0</strong></div></div>
+          <div class="stat-card"><img src="assets/stickers/06-regalo.png" alt=""><div><span>Tarjetas activas</span><strong id="statActive">0</strong></div></div>
+          <div class="stat-card"><img src="assets/stickers/09-beso.png" alt=""><div><span>Sorpresas abiertas</span><strong id="statOpened">0</strong></div></div>
+        </div>
+        <div class="publish-panel">
+          <div><strong id="selectedYearLabel">Calendario</strong><p id="publishHelp"></p></div>
+          <button id="publishYear" class="button button-red">Activar calendario</button>
+        </div>
+      </section>
+
+      <section id="cards" class="admin-section">
+        <div class="admin-toolbar">
+          <div><h2>Tarjetas del calendario</h2><p id="cardsIntro">Una sorpresa para cada día de diciembre.</p></div>
+          <button id="newCardButton" class="button button-red">＋ Nueva tarjeta</button>
+        </div>
+        <div id="yearNotice" class="notice hidden"></div>
+
+        <div class="panel">
+          <h3 class="panel-title">Mapa de diciembre <small>Toca un día libre para crear su tarjeta, o uno ocupado para editarla.</small></h3>
+          <div id="dayMap" class="day-map"></div>
+        </div>
+
+        <div class="filters panel">
+          <label class="search-field">Buscar<input id="filterSearch" type="search" placeholder="Título o mensaje…" autocomplete="off"></label>
+          <label>Tipo
+            <select id="filterType"><option value="">Todos</option><option value="letter">Carta</option><option value="note">Nota</option><option value="photo">Fotografía</option><option value="music">Canción</option><option value="video">Video</option><option value="gift">Regalo o cupón</option></select>
+          </label>
+          <label>Estado
+            <select id="filterStatus"><option value="">Todos</option><option value="active">Activas</option><option value="off">Inactivas</option></select>
+          </label>
+          <label>Fotos
+            <select id="filterPhotos"><option value="">Todas</option><option value="with">Con fotos</option><option value="without">Sin fotos</option></select>
+          </label>
+          <label>Ordenar por
+            <select id="filterSort"><option value="day-asc">Día (1 → 31)</option><option value="day-desc">Día (31 → 1)</option><option value="title">Título (A → Z)</option><option value="recent">Editadas recientemente</option></select>
+          </label>
+          <button id="filterClear" type="button" class="button button-outline button-sm">Limpiar filtros</button>
+        </div>
+        <p id="filterCount" class="filter-count"></p>
+        <div id="adminCards" class="admin-card-list"><p class="muted">Cargando…</p></div>
+      </section>
+
+      <section id="settings" class="admin-section">
+        <div class="admin-toolbar">
+          <div><h2>Configuración</h2><p>Todo lo que guardes aquí se muestra en <strong>our little christmas ♡</strong> al instante.</p></div>
+          <a class="button button-outline button-sm" href="index.html" target="_blank" rel="noopener">Ver cómo queda ↗</a>
+        </div>
+        <form id="settingsForm" class="settings-form" onsubmit="return false">
+          <div class="settings-grid">
+            <fieldset class="panel">
+              <legend>💌 Para quién es</legend>
+              <label>Nombre de la destinataria<input id="recipientName" maxlength="60"></label>
+              <label>Tu nombre (firma)<input id="senderName" maxlength="60" placeholder="Opcional: aparece en la firma de cada sorpresa"></label>
+              <label>Clave de acceso (4 a 12 letras o números)<input id="accessPin" maxlength="12" autocomplete="off"></label>
+            </fieldset>
+
+            <fieldset class="panel">
+              <legend>🎄 Portada</legend>
+              <label>Título de portada<input id="welcomeTitle" maxlength="80"></label>
+              <label>Dedicatoria<textarea id="welcomeMessage" rows="3" maxlength="300"></textarea></label>
+              <div class="hero-picker-label">Foto de portada</div>
+              <input id="heroImage" type="hidden" value="1">
+              <div id="heroPicker" class="hero-picker">
+                <button type="button" data-hero="1" aria-label="Foto 1"><img src="assets/images/snoopy.jpg" alt=""></button>
+                <button type="button" data-hero="2" aria-label="Foto 2"><img src="assets/images/snoopy2.jpg" alt=""></button>
+                <button type="button" data-hero="3" aria-label="Foto 3"><img src="assets/images/snoopy3.jpg" alt=""></button>
+              </div>
+            </fieldset>
+
+            <fieldset class="panel">
+              <legend>🎁 Calendario</legend>
+              <label>Días del calendario (1 a 31)<input id="totalDays" type="number" min="1" max="31" inputmode="numeric"></label>
+              <label>Mensaje final<textarea id="closingMessage" rows="2" maxlength="160"></textarea><span class="hint">Aparece al final de la página.</span></label>
+            </fieldset>
+
+            <fieldset class="panel">
+              <legend>🎵 Nuestra música</legend>
+              <div class="form-two">
+                <label>Canción<input id="songTitle" maxlength="80" placeholder="Our Little Christmas"></label>
+                <label>Artista<input id="songArtist" maxlength="80"></label>
+              </div>
+              <label>Enlace de Spotify o YouTube<input id="playlistUrl" type="url" placeholder="https://open.spotify.com/..."><span id="playlistHint" class="hint">Con un enlace de Spotify o YouTube aparece un reproductor en la página.</span></label>
+              <label>Descripción<input id="playlistText" maxlength="160"></label>
+            </fieldset>
+          </div>
+          <div class="settings-actions">
+            <p id="settingsMessage" class="form-message" aria-live="polite"></p>
+            <button class="button button-red" type="submit">Guardar configuración</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Editor de tarjeta -->
+  <div id="cardEditor" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="modal-backdrop" data-editor-close="true"></div>
+    <div class="modal-wrap editor-wrap">
+      <img class="modal-sticker" src="assets/stickers/06-regalo.png" alt="" aria-hidden="true">
+      <article class="surprise-card editor-card">
+        <button id="editorClose" class="modal-close" aria-label="Cerrar">×</button>
+        <h2 id="editorTitle">Nueva tarjeta</h2>
+        <form id="cardForm" class="card-form" onsubmit="return false">
+          <input id="cardId" type="hidden">
+          <input id="cardDay" type="hidden">
+          <input id="cardSticker" type="hidden">
+          <div class="editor-grid">
+            <div class="editor-col">
+              <label>Año <span class="chip gold">🔒 fijo según tu computadora</span>
+                <input id="cardYear" type="number" readonly required tabindex="-1">
+              </label>
+              <div class="field-block">
+                <div class="field-label">Fecha de la sorpresa</div>
+                <div id="dayPicker" class="day-picker" role="group" aria-label="Día de diciembre"></div>
+                <p id="dayHint" class="hint"></p>
+              </div>
+              <label>Título<input id="cardTitle" maxlength="100" required placeholder="Una razón para sonreír"></label>
+              <label>Tipo de contenido<select id="cardType"><option value="letter">Carta</option><option value="note">Nota</option><option value="photo">Fotografía</option><option value="music">Canción</option><option value="video">Video</option><option value="gift">Regalo o cupón</option></select></label>
+              <div class="field-block">
+                <div class="field-label">Sticker de Snoopy</div>
+                <div id="stickerPicker" class="sticker-picker" role="group" aria-label="Sticker"></div>
+              </div>
+            </div>
+            <div class="editor-col">
+              <label>Mensaje<textarea id="cardMessage" rows="6" placeholder="Escribe aquí lo que quieres decirle…"></textarea></label>
+              <label>Enlace de música o video (opcional)<input id="cardMediaUrl" type="url" placeholder="https://..."></label>
+              <div class="field-block">
+                <div class="field-label">Fotografías <small>(máx. 4 o 5; se reducen solas)</small></div>
+                <label class="dropzone" for="cardImages">
+                  <input id="cardImages" type="file" accept="image/*" multiple>
+                  <span class="dz-icon" aria-hidden="true">📷</span>
+                  <strong id="dropText">Toca o arrastra tus fotos aquí</strong>
+                </label>
+                <div id="existingImages" class="existing-images"></div>
+              </div>
+              <label class="switch"><input id="cardActive" type="checkbox" checked><span class="track"></span><span>Tarjeta activa (visible en la página)</span></label>
+            </div>
+          </div>
+          <p id="cardFormMessage" class="form-message" aria-live="polite"></p>
+          <div class="editor-actions">
+            <button type="button" id="deleteCard" class="button button-danger hidden">Eliminar</button>
+            <button type="button" id="cancelCard" class="button button-ghost">Cancelar</button>
+            <button type="submit" class="button button-red">Guardar tarjeta</button>
+          </div>
+        </form>
+      </article>
+    </div>
+  </div>
+</body>
+</html>
