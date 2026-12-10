@@ -1,7 +1,7 @@
 // Configuración general y clave de acceso.
 // Todo lo que se guarda aquí lo muestra la página "our little christmas ♡".
 (function () {
-  const { $, isValidPin, firebaseMessage, embedUrl, toast } = OLC.helpers;
+  const { $, isValidPin, firebaseMessage, embedFrom, toast } = OLC.helpers;
   const D = OLC.DEFAULT_SETTINGS;
   let currentPin = null;      // clave guardada en settings/access (solo la ve el administrador)
   let days = D.totalDays;
@@ -14,17 +14,18 @@
   }
 
   function updateHint() {
-    const url = $("playlistUrl").value.trim(), e = embedUrl(url), h = $("playlistHint");
+    const code = $("playlistUrl").value.trim(), e = embedFrom(code), h = $("playlistHint");
     h.classList.toggle("ok", !!e);
-    h.textContent = !url ? "Con un enlace de Spotify o YouTube aparece un reproductor en la página."
-      : e ? `✓ Se mostrará un reproductor de ${e.kind === "spotify" ? "Spotify" : "YouTube"} en la sección de música.`
+    h.textContent = !code ? "En Spotify: ••• → Compartir → Insertar → copia el código y pégalo aquí. Se mostrará centrado en la página."
+      : e ? `✓ Se mostrará el reproductor de ${e.kind === "spotify" ? "Spotify" : "YouTube"} centrado en la sección de música.`
+      : /<iframe/i.test(code) ? "El código no es un reproductor válido de Spotify o YouTube (revisa que incluya src=\"https://open.spotify.com/embed/...\")."
       : "Otros enlaces se muestran como botón «Escuchar».";
   }
 
-  async function load() {
-    const [mainSnap, accessSnap] = await Promise.all([col("settings").doc("main").get(), col("settings").doc("access").get()]);
-    const s = { ...D, ...(mainSnap.data() || {}) };
-    currentPin = (accessSnap.data() || {}).pin || null;
+  let dirty = false;      // el formulario tiene cambios sin guardar: no se pisa con los de tiempo real
+
+  function fill(main, pin) {
+    const s = { ...D, ...(main || {}) };
     $("recipientName").value = s.recipientName;
     $("senderName").value = s.senderName || "";
     $("welcomeTitle").value = s.welcomeTitle;
@@ -34,13 +35,36 @@
     $("songTitle").value = s.songTitle || "";
     $("songArtist").value = s.songArtist || "";
     $("playlistText").value = s.playlistDescription || "";
-    $("playlistUrl").value = s.playlistUrl || "";
-    $("accessPin").value = currentPin || OLC.DEFAULT_PIN;
+    $("playlistUrl").value = s.playlistEmbed || s.playlistUrl || "";
+    const sc = Array.isArray(s.scratchCards) ? s.scratchCards : D.scratchCards;
+    [1, 2, 3].forEach(n => { $(`scratch${n}`).value = sc[n - 1] || ""; });
+    if (pin) $("accessPin").value = pin;
     setHero(Number(s.heroImage) || 1);
     updateHint();
     if (OLC.adminCards) OLC.adminCards.rerender();
+  }
+
+  async function load() {
+    const [mainSnap, accessSnap] = await Promise.all([col("settings").doc("main").get(), col("settings").doc("access").get()]);
+    currentPin = (accessSnap.data() || {}).pin || null;
+    fill(mainSnap.data(), currentPin || OLC.DEFAULT_PIN);
+    dirty = false;
     // Primera vez: se guarda la clave inicial para que quede en la base de datos.
     if (!currentPin) await savePin(OLC.DEFAULT_PIN);
+    watch();
+  }
+
+  // Tiempo real: si cambia desde otra pestaña o dispositivo, el formulario se actualiza solo
+  // (siempre que no estés editando algo sin guardar).
+  let watching = false;
+  function watch() {
+    if (watching) return;
+    watching = true;
+    col("settings").doc("main").onSnapshot(snap => { if (!dirty) fill(snap.data(), null); }, err => console.error(err));
+    col("settings").doc("access").onSnapshot(snap => {
+      const pin = (snap.data() || {}).pin;
+      if (pin) { currentPin = pin; if (!dirty) $("accessPin").value = pin; }
+    }, err => console.error(err));
   }
 
   // Guarda la clave en settings/access (para verla aquí) y en accessKeys/{clave}
@@ -57,8 +81,9 @@
   }
 
   function setup() {
-    document.querySelectorAll("#heroPicker [data-hero]").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
+    document.querySelectorAll("#heroPicker [data-hero]").forEach(b => b.addEventListener("click", () => { dirty = true; setHero(b.dataset.hero); }));
     $("playlistUrl").addEventListener("input", updateHint);
+    $("settingsForm").addEventListener("input", () => { dirty = true; });
 
     $("settingsForm").addEventListener("submit", async e => {
       e.preventDefault();
@@ -82,8 +107,11 @@
           songTitle: $("songTitle").value.trim(),
           songArtist: $("songArtist").value.trim(),
           playlistDescription: $("playlistText").value.trim(),
-          playlistUrl: $("playlistUrl").value.trim()
+          playlistEmbed: $("playlistUrl").value.trim(),
+          playlistUrl: "",
+          scratchCards: [1, 2, 3].map(n => $(`scratch${n}`).value.trim()).filter(Boolean)
         });
+        dirty = false;
         days = totalDays;
         if (OLC.adminCards) OLC.adminCards.rerender();
         msg.textContent = `Guardado. La clave de acceso ahora es ${pin} ♡`;

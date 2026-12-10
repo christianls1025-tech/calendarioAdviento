@@ -1,6 +1,6 @@
 // Listado, filtros y editor de tarjetas del calendario
 (function () {
-  const { $, escapeHtml, pad, firebaseMessage, compressImage, sticker, formatDate, currentYear, toast, norm } = OLC.helpers;
+  const { $, escapeHtml, pad, firebaseMessage, compressImage, embedFrom, safeUrl, sticker, formatDate, currentYear, toast, norm } = OLC.helpers;
   const MAX_BYTES = 900000; // Firestore admite 1 MB por documento
   const TYPES = { letter: "Carta", note: "Nota", photo: "Fotografía", music: "Canción", video: "Video", gift: "Regalo" };
   const EMPTY_DROP = "Toca o arrastra tus fotos aquí";
@@ -8,7 +8,7 @@
   let cards = [], images = [], onChange = () => {};
   let year = currentYear();               // año que se está viendo
   let stickerTouched = false;
-  const filters = { q: "", type: "", status: "", photos: "", sort: "day-asc" };
+  const filters = { q: "", type: "", status: "", photos: "", opened: "", sort: "day-asc" };
 
   const days = y => OLC.fb.db.collection("calendars").doc(String(y)).collection("days");
   // Solo se puede crear o editar el año actual (reloj de la computadora). Se consulta cada vez.
@@ -16,14 +16,25 @@
   const totalDays = () => (OLC.adminSettings && OLC.adminSettings.totalDays()) || 24;
   const maxDay = () => Math.max(totalDays(), ...cards.map(c => Number(c.day) || 0));
   const stickerOf = c => Number.isInteger(c.sticker) ? c.sticker : Number(c.day) - 1;
+  // Una tarjeta solo cuenta como abierta si además está activa (van en cadena).
+  const isOpened = c => c.active !== false && c.opened === true;
   const weekday = d => new Date(year, 11, d).toLocaleDateString("es-MX", { weekday: "short" }).replace(".", "");
 
-  async function load(y) {
+  // Tiempo real: la lista se actualiza sola (por ejemplo cuando ella abre una sorpresa).
+  // Devuelve las tarjetas del primer resultado; los siguientes llaman a liveCb.
+  let unsub = null, liveCb = () => {};
+  function load(y, cb) {
     year = y;
-    const snap = await days(y).orderBy("day").get();
-    cards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    render();
-    return cards;
+    if (cb) liveCb = cb;
+    if (unsub) unsub();
+    return new Promise((resolve, reject) => {
+      let first = true;
+      unsub = days(y).orderBy("day").onSnapshot(snap => {
+        cards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+        if (first) { first = false; resolve(cards); } else liveCb(cards);
+      }, err => { if (first) { first = false; reject(err); } else console.error(err); });
+    });
   }
 
   function render() { renderNotice(); renderDayMap(); renderList(); }
@@ -44,7 +55,7 @@
     for (let d = 1; d <= maxDay(); d++) {
       const c = byDay.get(d);
       if (c) {
-        html += `<button type="button" class="day-cell taken${c.active === false ? " off" : ""}" data-edit="${escapeHtml(c.id)}" ${ok ? "" : "disabled"} title="${escapeHtml(formatDate(year, d))}: ${escapeHtml(c.title || "Sin título")}"><b>${d}</b><img src="${sticker(stickerOf(c))}" alt=""><small>${weekday(d)}</small></button>`;
+        html += `<button type="button" class="day-cell taken${c.active === false ? " off" : ""}${isOpened(c) ? " seen" : ""}" data-edit="${escapeHtml(c.id)}" ${ok ? "" : "disabled"} title="${escapeHtml(formatDate(year, d))}: ${escapeHtml(c.title || "Sin título")}"><b>${d}</b><img src="${sticker(stickerOf(c))}" alt=""><small>${weekday(d)}</small></button>`;
       } else {
         html += `<button type="button" class="day-cell" data-new="${d}" ${ok && d <= totalDays() ? "" : "disabled"} title="${escapeHtml(formatDate(year, d))}: libre"><b>${d}</b><small>libre</small></button>`;
       }
@@ -66,6 +77,8 @@
       if (filters.type && c.type !== filters.type) return false;
       if (filters.status === "active" && c.active === false) return false;
       if (filters.status === "off" && c.active !== false) return false;
+      if (filters.opened === "opened" && !isOpened(c)) return false;
+      if (filters.opened === "closed" && isOpened(c)) return false;
       if (filters.photos === "with" && !n) return false;
       if (filters.photos === "without" && n) return false;
       return true;
@@ -79,7 +92,7 @@
 
   function renderList() {
     const el = $("adminCards"), list = visibleCards(), ok = canEdit();
-    const filtering = !!(filters.q || filters.type || filters.status || filters.photos);
+    const filtering = !!(filters.q || filters.type || filters.status || filters.photos || filters.opened);
     $("filterCount").textContent = cards.length ? `Mostrando ${list.length} de ${cards.length} tarjeta${cards.length === 1 ? "" : "s"}` : "";
     if (!cards.length) {
       el.innerHTML = `<div class="empty-state"><img src="${sticker(2)}" alt=""><span>Todavía no hay tarjetas para ${year}.${ok ? " ¡Crea la primera!" : ""}</span></div>`;
@@ -94,7 +107,7 @@
       return `<article class="admin-day-row${off ? " off" : ""}">
         <div class="card-thumb"><span class="admin-day-number">${c.day}</span><img src="${sticker(stickerOf(c))}" alt=""></div>
         <div><h3>${escapeHtml(c.title || "Sin título")}</h3><span class="date">${escapeHtml(formatDate(year, c.day, true))}</span></div>
-        <div class="card-meta"><span class="chip">${TYPES[c.type] || "Contenido"}</span><span class="chip gold">📷 ${n}</span><span class="status-pill${off ? " off" : ""}">${off ? "Inactiva" : "Activa"}</span></div>
+        <div class="card-meta"><span class="chip">${TYPES[c.type] || "Contenido"}</span><span class="chip gold">📷 ${n}</span><span class="status-pill${off ? " off" : ""}">${off ? "Inactiva" : "Activa"}</span>${off ? "" : `<span class="status-pill ${isOpened(c) ? "seen" : "unseen"}">${isOpened(c) ? "Abierta" : "Sin abrir"}</span>`}</div>
         <div class="card-actions">${ok ? `<button class="button button-outline button-sm" data-edit="${escapeHtml(c.id)}">✎ Editar</button>` : `<span class="chip">Solo lectura</span>`}</div></article>`;
     }).join("");
     el.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openEditor(cards.find(c => c.id === b.dataset.edit))));
@@ -133,6 +146,24 @@
     }));
   }
 
+  // "Abierta" depende de "Activa": si la tarjeta no está activa, no se puede marcar.
+  function syncOpened() {
+    const on = $("cardActive").checked;
+    $("cardOpened").disabled = !on;
+    if (!on) $("cardOpened").checked = false;
+    $("openedSwitch").classList.toggle("is-disabled", !on);
+    $("openedHint").textContent = on ? "Marca si ella ya abrió esta sorpresa." : "Primero activa la tarjeta.";
+  }
+
+  function updateMediaHint() {
+    const code = $("cardMediaUrl").value.trim(), e = embedFrom(code), h = $("cardMediaHint");
+    h.classList.toggle("ok", !!e);
+    h.textContent = !code ? "Pega el código «Insertar» de Spotify o YouTube. Si la tarjeta también tiene fotos, se muestran en la misma fila."
+      : e ? `✓ Se mostrará el reproductor de ${e.kind === "spotify" ? "Spotify" : "YouTube"}${images.length ? " junto a las fotos" : ""}.`
+      : /<iframe/i.test(code) ? "El código no es un reproductor válido de Spotify o YouTube."
+      : safeUrl(code) ? "Es un enlace suelto: se mostrará como botón, sin reproductor." : "Pega un código iframe válido.";
+  }
+
   function openEditor(card = null, presetDay = null) {
     if (!canEdit()) { toast(`Solo puedes editar el año actual (${currentYear()}).`); return; }
     const used = new Set(cards.filter(c => !card || c.id !== card.id).map(c => Number(c.day)));
@@ -154,8 +185,11 @@
     $("cardTitle").value = card ? card.title || "" : "";
     $("cardType").value = card ? card.type || "letter" : "letter";
     $("cardMessage").value = card ? card.message || "" : "";
-    $("cardMediaUrl").value = card ? card.mediaUrl || "" : "";
+    $("cardMediaUrl").value = card ? card.mediaEmbed || card.mediaUrl || "" : "";
     $("cardActive").checked = card ? card.active !== false : true;
+    $("cardOpened").checked = !!(card && card.opened === true);
+    syncOpened();
+    updateMediaHint();
     $("deleteCard").classList.toggle("hidden", !card);
     renderDayPicker(day, card ? Number(card.day) : 0);
     renderStickerPicker(card && Number.isInteger(card.sticker) ? card.sticker : (day - 1) % OLC.helpers.STICKERS.length);
@@ -170,15 +204,17 @@
     $("newCardButton").addEventListener("click", () => openEditor());
     $("editorClose").addEventListener("click", closeEditor);
     $("cancelCard").addEventListener("click", closeEditor);
+    $("cardActive").addEventListener("change", syncOpened);
+    $("cardMediaUrl").addEventListener("input", updateMediaHint);
     $("cardEditor").addEventListener("click", e => { if (e.target.dataset.editorClose) closeEditor(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("cardEditor").classList.contains("hidden")) closeEditor(); });
 
     // Filtros
     const bind = (id, key, ev = "change") => $(id).addEventListener(ev, () => { filters[key] = $(id).value; renderList(); });
-    bind("filterSearch", "q", "input"); bind("filterType", "type"); bind("filterStatus", "status"); bind("filterPhotos", "photos"); bind("filterSort", "sort");
+    bind("filterSearch", "q", "input"); bind("filterType", "type"); bind("filterStatus", "status"); bind("filterPhotos", "photos"); bind("filterOpened", "opened"); bind("filterSort", "sort");
     $("filterClear").addEventListener("click", () => {
-      Object.assign(filters, { q: "", type: "", status: "", photos: "", sort: "day-asc" });
-      ["filterSearch", "filterType", "filterStatus", "filterPhotos"].forEach(id => { $(id).value = ""; });
+      Object.assign(filters, { q: "", type: "", status: "", photos: "", opened: "", sort: "day-asc" });
+      ["filterSearch", "filterType", "filterStatus", "filterPhotos", "filterOpened"].forEach(id => { $(id).value = ""; });
       $("filterSort").value = "day-asc";
       renderList();
     });
@@ -201,6 +237,8 @@
       if (!(day >= 1 && day <= 31)) { msg.textContent = "Elige el día de la sorpresa."; return; }
       if (!$("cardTitle").value.trim()) { msg.textContent = "Escribe un título."; return; }
       if (cards.some(c => Number(c.day) === day && c.id !== id)) { msg.textContent = "Ya existe una tarjeta para ese día. Elige otro."; return; }
+      const code = $("cardMediaUrl").value.trim();
+      if (code && (/<iframe/i.test(code) ? !embedFrom(code) : !safeUrl(code))) { msg.textContent = "El código del reproductor no es válido. Pega el código «Insertar» de Spotify o YouTube."; return; }
       const btn = e.submitter; if (btn) btn.disabled = true;
       msg.textContent = "Guardando…";
       try {
@@ -221,10 +259,14 @@
           msg.textContent = "Son demasiadas fotos para una tarjeta (máximo 4 o 5). Quita alguna e inténtalo de nuevo.";
           return;
         }
+        const prev = cards.find(c => c.id === id);
+        const active = $("cardActive").checked, opened = active && $("cardOpened").checked;
+        const mediaCode = $("cardMediaUrl").value.trim();
         const payload = {
           year: y, day, title: $("cardTitle").value.trim(), type: $("cardType").value, message: $("cardMessage").value.trim(),
-          mediaUrl: $("cardMediaUrl").value.trim(), images, sticker: Number($("cardSticker").value) || 0,
-          active: $("cardActive").checked, updatedAt: OLC.fb.ts()
+          mediaEmbed: mediaCode, mediaUrl: /<iframe/i.test(mediaCode) ? "" : mediaCode, images, sticker: Number($("cardSticker").value) || 0,
+          active, opened, openedAt: opened ? (prev && prev.opened === true && prev.openedAt ? prev.openedAt : OLC.fb.ts()) : null,
+          updatedAt: OLC.fb.ts()
         };
         if (id && id !== pad(day)) {
           // Cambió el día: se mueve la tarjeta al nuevo ID.

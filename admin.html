@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/animations.css">
   <link rel="stylesheet" href="css/login.css">
@@ -19,9 +20,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
   <!-- Código del proyecto, en orden -->
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
   <script defer src="js/config/firebase.js"></script>
   <script defer src="js/utils/helpers.js"></script>
   <script defer src="js/utils/effects.js"></script>
+  <script defer src="js/utils/idle.js"></script>
   <script defer src="js/admin/cards.js"></script>
   <script defer src="js/admin/settings.js"></script>
   <script defer src="js/admin/main.js"></script>
@@ -37,7 +42,7 @@
       <p class="login-copy">Inicia sesión para preparar las sorpresas.</p>
       <form id="adminLoginForm" onsubmit="return false" novalidate>
         <label>Correo electrónico<input id="adminEmail" type="email" required autocomplete="username" placeholder="tu@correo.com"></label>
-        <label>Contraseña<input id="adminPassword" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+        <label>Contraseña<input id="adminPassword" data-pass-toggle type="password" required autocomplete="current-password" placeholder="••••••••"></label>
         <button class="button button-red full" type="submit">Iniciar sesión</button>
         <p id="adminLoginError" class="error-message" aria-live="polite"></p>
       </form>
@@ -72,9 +77,9 @@
       <section id="dashboard" class="admin-section">
         <div class="admin-toolbar">
           <div><h2>Resumen</h2><p>Gestiona el calendario de cada diciembre.</p></div>
-          <label class="year-control">Año
-            <select id="yearSelect" aria-label="Año del calendario"></select>
-          </label>
+          <div class="year-control"><span class="year-label" id="yearLabel">Año</span>
+            <select id="yearSelect" aria-labelledby="yearLabel"></select>
+          </div>
         </div>
         <div class="stats-grid">
           <div class="stat-card"><img src="assets/stickers/04-casita.png" alt=""><div><span>Tarjetas creadas</span><strong id="statTotal">0</strong></div></div>
@@ -107,6 +112,9 @@
           <label>Estado
             <select id="filterStatus"><option value="">Todos</option><option value="active">Activas</option><option value="off">Inactivas</option></select>
           </label>
+          <label>Apertura
+            <select id="filterOpened"><option value="">Todas</option><option value="opened">Abiertas</option><option value="closed">Sin abrir</option></select>
+          </label>
           <label>Fotos
             <select id="filterPhotos"><option value="">Todas</option><option value="with">Con fotos</option><option value="without">Sin fotos</option></select>
           </label>
@@ -130,7 +138,7 @@
               <legend>💌 Para quién es</legend>
               <label>Nombre de la destinataria<input id="recipientName" maxlength="60"></label>
               <label>Tu nombre (firma)<input id="senderName" maxlength="60" placeholder="Opcional: aparece en la firma de cada sorpresa"></label>
-              <label>Clave de acceso (4 a 12 letras o números)<input id="accessPin" maxlength="12" autocomplete="off"></label>
+              <label>Clave de acceso (4 a 12 letras o números)<input id="accessPin" data-pass-toggle type="password" maxlength="12" autocomplete="new-password"></label>
             </fieldset>
 
             <fieldset class="panel">
@@ -158,8 +166,14 @@
                 <label>Canción<input id="songTitle" maxlength="80" placeholder="Our Little Christmas"></label>
                 <label>Artista<input id="songArtist" maxlength="80"></label>
               </div>
-              <label>Enlace de Spotify o YouTube<input id="playlistUrl" type="url" placeholder="https://open.spotify.com/..."><span id="playlistHint" class="hint">Con un enlace de Spotify o YouTube aparece un reproductor en la página.</span></label>
+              <label>Código del reproductor (iframe de Spotify o YouTube)<textarea id="playlistUrl" class="code-field" rows="4" maxlength="1500" spellcheck="false" placeholder='<iframe data-testid="embed-iframe" src="https://open.spotify.com/embed/track/..." width="100%" height="352" ...></iframe>'></textarea><span id="playlistHint" class="hint">En Spotify: ••• → Compartir → Insertar → copia el código y pégalo aquí. Se mostrará centrado en la página.</span></label>
               <label>Descripción<input id="playlistText" maxlength="160"></label>
+            </fieldset>
+            <fieldset class="panel">
+              <legend>✨ Rasca y descubre</legend>
+              <label>Sorpresa 1<input id="scratch1" maxlength="120"></label>
+              <label>Sorpresa 2<input id="scratch2" maxlength="120"></label>
+              <label>Sorpresa 3<input id="scratch3" maxlength="120"><span class="hint">Aparecen al rascar las tarjetas de la sección «Tarjetas sorpresa».</span></label>
             </fieldset>
           </div>
           <div class="settings-actions">
@@ -168,6 +182,19 @@
           </div>
         </form>
       </section>
+
+      <footer class="admin-footer">
+        <img class="af-sticker" src="assets/stickers/03-woodstock.png" alt="" aria-hidden="true">
+        <div class="af-body">
+          <strong>our little christmas ♡</strong>
+          <p>Cada tarjeta, cada foto y cada canción se arman con cariño. Los cambios se ven en la página al instante.</p>
+          <nav class="af-links" aria-label="Accesos rápidos">
+            <a href="#dashboard">Resumen</a><a href="#cards">Tarjetas</a><a href="#settings">Configuración</a><a href="index.html" target="_blank" rel="noopener">Ver página ↗</a>
+          </nav>
+        </div>
+        <img class="af-sticker af-right" src="assets/stickers/09-beso.png" alt="" aria-hidden="true">
+        <p class="af-copy">Hecho con amor · <span id="adminFooterYear"></span> ✦</p>
+      </footer>
     </main>
   </div>
 
@@ -202,7 +229,7 @@
             </div>
             <div class="editor-col">
               <label>Mensaje<textarea id="cardMessage" rows="6" placeholder="Escribe aquí lo que quieres decirle…"></textarea></label>
-              <label>Enlace de música o video (opcional)<input id="cardMediaUrl" type="url" placeholder="https://..."></label>
+              <label>Código del reproductor de música o video (opcional)<textarea id="cardMediaUrl" class="code-field" rows="3" maxlength="1500" spellcheck="false" placeholder='<iframe src="https://open.spotify.com/embed/track/..." width="100%" height="352" ...></iframe>'></textarea><span id="cardMediaHint" class="hint">Pega el código «Insertar» de Spotify o YouTube. Si la tarjeta también tiene fotos, se muestran en la misma fila.</span></label>
               <div class="field-block">
                 <div class="field-label">Fotografías <small>(máx. 4 o 5; se reducen solas)</small></div>
                 <label class="dropzone" for="cardImages">
@@ -213,6 +240,7 @@
                 <div id="existingImages" class="existing-images"></div>
               </div>
               <label class="switch"><input id="cardActive" type="checkbox" checked><span class="track"></span><span>Tarjeta activa (visible en la página)</span></label>
+              <label class="switch" id="openedSwitch"><input id="cardOpened" type="checkbox"><span class="track"></span><span>Tarjeta ya abierta <small class="hint" id="openedHint">Primero activa la tarjeta.</small></span></label>
             </div>
           </div>
           <p id="cardFormMessage" class="form-message" aria-live="polite"></p>

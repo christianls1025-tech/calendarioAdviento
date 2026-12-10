@@ -20,12 +20,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
   <!-- Código del proyecto, en orden -->
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
   <script defer src="js/config/firebase.js"></script>
   <script defer src="js/utils/helpers.js"></script>
   <script defer src="js/utils/effects.js"></script>
+  <script defer src="js/utils/idle.js"></script>
   <script defer src="js/app/access.js"></script>
   <script defer src="js/app/calendar.js"></script>
   <script defer src="js/app/content.js"></script>
+  <script defer src="js/app/scratch.js"></script>
   <script defer src="js/app/main.js"></script>
 </head>
 <body>
@@ -41,7 +44,7 @@
       <p class="login-copy">Un rinconcito hecho solo para ti, <span id="loginName">Yin Coral</span>.</p>
       <form id="pinForm" onsubmit="return false" novalidate>
         <label for="pinInput">Nuestra clave secreta</label>
-        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" required>
+        <input id="pinInput" class="pin-input" data-pass-toggle type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" required>
         <button id="pinButton" class="button button-red full" type="submit">Abrir mi diciembre</button>
         <p id="loginError" class="error-message" aria-live="polite"></p>
       </form>
@@ -99,6 +102,10 @@
               <div id="progressBar" class="progress-fill"><img class="progress-star" src="assets/stickers/03-woodstock.png" alt=""></div>
             </div>
             <div id="progressDots" class="progress-dots" aria-hidden="true"></div>
+            <div class="clock-box" id="clockBox">
+              <div class="clock-item"><span class="clock-label">🕒 Hora actual</span><strong id="clockNow">--:--:--</strong></div>
+              <div class="clock-item clock-next"><span id="clockNextLabel" class="clock-label">🎁 Próxima sorpresa en</span><strong id="clockLeft">--:--:--</strong></div>
+            </div>
             <p id="progressText" class="progress-text">Tu historia de diciembre comienza aquí.</p>
           </div>
 
@@ -116,15 +123,17 @@
 
       <section id="musica" class="section">
         <div class="wrap music">
-          <div class="vinyl" aria-hidden="true"><img src="assets/stickers/07-abrazo.png" alt=""></div>
           <div class="music-info">
             <h2 class="section-title left">Nuestra música</h2>
             <p id="playlistDescription" class="section-sub left" style="margin-bottom:0">Hay canciones que se sienten como un abrazo.</p>
             <p id="songTitle" class="song-title hidden"></p>
             <p id="songArtist" class="song-artist hidden"></p>
-            <div id="musicEmbed" class="music-embed hidden"></div>
-            <a id="playlistLink" class="button button-red" href="#" target="_blank" rel="noopener">♫ Escuchar</a>
           </div>
+          <div class="music-row">
+            <div class="vinyl" aria-hidden="true"><img src="assets/stickers/07-abrazo.png" alt=""></div>
+            <div id="musicEmbed" class="music-embed hidden"></div>
+          </div>
+          <a id="playlistLink" class="button button-red" href="#" target="_blank" rel="noopener">♫ Escuchar</a>
         </div>
       </section>
 
@@ -133,6 +142,22 @@
           <h2 class="section-title">Un poquito de nosotros</h2>
           <p class="section-sub">Momentos que quiero guardar cerquita del corazón.</p>
           <div id="memoryGallery" class="memory-gallery"></div>
+        </div>
+      </section>
+
+      <section id="rasca" class="section">
+        <div class="wrap">
+          <h2 class="section-title">Tarjetas sorpresa</h2>
+          <p class="section-sub">Rasca y descubre lo que guardé para ti.</p>
+          <div id="scratchGrid" class="scratch-grid"></div>
+        </div>
+      </section>
+
+      <section id="reveal" class="section band">
+        <div class="wrap">
+          <h2 class="section-title">Fotografías que se revelan</h2>
+          <p class="section-sub">Toca cada recuerdo para verlo con claridad.</p>
+          <div id="revealGrid" class="reveal-grid"></div>
         </div>
       </section>
 

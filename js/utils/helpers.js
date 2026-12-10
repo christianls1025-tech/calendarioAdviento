@@ -68,10 +68,31 @@ OLC.helpers = {
     if (host.endsWith("youtube.com") && /^[\w-]{6,}$/.test(list || "")) return { kind: "video", src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, height: 0 };
     return null;
   },
+  // Acepta el código <iframe ...> pegado desde Spotify/YouTube (o un enlace suelto).
+  // Nunca se inserta el HTML pegado: solo se lee el src, se valida el dominio y se
+  // reconstruye un iframe propio y seguro.
+  embedFrom(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+    if (!/<iframe/i.test(raw)) return OLC.helpers.embedUrl(raw);
+    let el;
+    try { el = new DOMParser().parseFromString(raw, "text/html").querySelector("iframe"); } catch { return null; }
+    if (!el) return null;
+    let u; try { u = new URL(el.getAttribute("src") || ""); } catch { return null; }
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.replace(/^www\./, "");
+    const h = parseInt(el.getAttribute("height"), 10);
+    const given = Number.isFinite(h) ? Math.min(800, Math.max(80, h)) : 0;
+    if (host === "open.spotify.com" && /^\/embed\//.test(u.pathname))
+      return { kind: "spotify", src: u.href, height: given || (/^\/embed\/(track|episode)\//.test(u.pathname) ? 152 : 352) };
+    if (["youtube.com", "youtube-nocookie.com"].includes(host) && /^\/embed\//.test(u.pathname))
+      return { kind: "video", src: u.href, height: 0 };
+    return null;
+  },
   iframeHtml(embed) {
     if (!embed) return "";
-    const style = embed.height ? ` style="height:${embed.height}px"` : "";
-    return `<iframe src="${embed.src}"${style} loading="lazy" title="Reproductor" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    const style = embed.height ? ` style="height:${embed.height}px;border-radius:12px"` : "";
+    return `<iframe src="${OLC.helpers.escapeHtml(embed.src)}"${style} loading="lazy" title="Reproductor" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
   },
   embedHtml(embed, cls) {
     return embed ? `<div class="${cls}${embed.kind === "video" ? " video" : ""}">${OLC.helpers.iframeHtml(embed)}</div>` : "";
@@ -147,7 +168,38 @@ OLC.DEFAULT_SETTINGS = {
   songTitle: "",
   songArtist: "",
   playlistUrl: "",
+  playlistEmbed: "",
+  scratchCards: [
+    "Un abrazo largo, de esos que arreglan todo ♡",
+    "Una cena para dos: tú eliges el lugar 🍽️",
+    "Una tarde de películas con chocolate caliente ☕"
+  ],
   playlistDescription: "Hay canciones que se sienten como un abrazo.",
   closingMessage: "Mi lugar favorito siempre será contigo.",
   pinConfigured: false
 };
+
+// Botón para mostrar u ocultar contraseñas: basta marcar el input con data-pass-toggle.
+OLC.helpers.initPasswordToggles = function () {
+  document.querySelectorAll("input[data-pass-toggle]").forEach(input => {
+    if (input.parentElement.classList.contains("pass-field")) return;
+    const wrap = document.createElement("span");
+    wrap.className = "pass-field";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "pass-toggle";
+    const paint = () => {
+      const shown = input.type === "text";
+      btn.textContent = shown ? "🙈" : "👁️";
+      btn.setAttribute("aria-label", shown ? "Ocultar contraseña" : "Mostrar contraseña");
+      btn.title = btn.getAttribute("aria-label");
+      btn.setAttribute("aria-pressed", String(shown));
+    };
+    btn.addEventListener("click", () => { input.type = input.type === "text" ? "password" : "text"; paint(); input.focus(); });
+    paint();
+    wrap.appendChild(btn);
+  });
+};
+document.addEventListener("DOMContentLoaded", () => OLC.helpers.initPasswordToggles());
+if (document.readyState !== "loading") OLC.helpers.initPasswordToggles();

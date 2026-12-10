@@ -60,3 +60,30 @@ No hace falta Firebase Storage ni el plan Blaze. Límite: unas 4 o 5 fotos por t
 
 ## Importante: vuelve a publicar las reglas
 Pega de nuevo `firebase/firestore.rules` en Firestore → Reglas → **Publicar** (ahora bloquea años futuros).
+
+
+## Cambios recientes
+- **Años automáticos (panel)**: al entrar se desactivan solas las tarjetas y el calendario de años distintos al de la computadora.
+  Excepción: si el calendario del año actual aún no está activo, se conserva el último año anterior activo con tarjetas activas.
+  La página pública hace lo mismo al elegir qué año mostrar. Un año que ya pasó no se puede activar.
+- **Contador** en "Sorpresas descubiertas": hora actual y tiempo restante para la siguiente tarjeta (siempre a las 00:00).
+- **Reproductor con código**: en Configuración → Nuestra música y en cada tarjeta pega el código `<iframe>` de Spotify/YouTube
+  (solo se aceptan dominios de Spotify y YouTube; el código se reconstruye, nunca se inserta tal cual).
+  En la página el reproductor va centrado; en las tarjetas va en la misma fila que las fotos.
+- **Tarjeta abierta**: nuevo campo `opened` (y `openedAt`) en cada tarjeta. Se marca solo cuando ella abre la sorpresa
+  y en el panel puedes cambiarlo (solo si la tarjeta está activa). Las tarjetas antiguas sin el campo usan el progreso guardado.
+- **Vuelve a publicar `firebase/firestore.rules`** (permiten marcar `opened` y desactivar años posteriores).
+
+## Segunda ronda de cambios
+- **Mostrar/ocultar contraseña** (👁️) en la clave de la página, la contraseña del login admin y la clave de Configuración (basta poner `data-pass-toggle` en un input).
+- **Inactividad**: tras 5 minutos sin actividad sale un SweetAlert2 «Cerrando sesión» y se vuelve al inicio (`js/utils/idle.js`).
+- **Música**: el disco giratorio y el reproductor van en la misma fila (en celular se apilan).
+- **Año en el panel**: Select2 con buscador y lista con scroll (año actual y 10 anteriores).
+- **Fechas de la página**: «Diciembre AAAA» y el pie siguen al calendario activo, no solo al reloj.
+- Librerías por CDN: SweetAlert2, jQuery y Select2 (requieren internet).
+
+## Tercera ronda de cambios
+- **Tiempo real** (Firestore `onSnapshot`): la página pública y el panel se actualizan solos al cambiar tarjetas, configuración, cartas especiales, el calendario activo o cuando ella abre una sorpresa. En Configuración, si tienes cambios sin guardar, no se pisan.
+- **Año en el panel**: Select2 solo con los años desde 2025 hasta el año de la computadora (en 2027, 2028… se agregan solos). Se corrigió que se abriera también la lista nativa.
+- **Nuevas secciones** antes del mensaje final: «Tarjetas sorpresa» (rasca y descubre; los 3 textos se editan en Configuración → ✨ Rasca y descubre) y «Fotografías que se revelan» (usa `assets/nosotros/1 (1).jpeg`, `1 (2).jpeg`, `1 (3).jpeg`; tú debes copiar esas fotos a la carpeta).
+- **Footer** en el panel, después de «Guardar configuración».

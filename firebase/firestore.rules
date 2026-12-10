@@ -24,11 +24,19 @@ service cloud.firestore {
 
     match /calendars/{year} {
       allow read: if signedIn();
-      allow create, update: if isAdmin() && notFuture(year) && request.resource.data.year == int(year);
+      allow create: if isAdmin() && notFuture(year) && request.resource.data.year == int(year);
+      // Un año posterior solo se puede tocar para desactivarlo.
+      allow update: if isAdmin() && request.resource.data.year == int(year) && (notFuture(year) || request.resource.data.active == false);
       allow delete: if isAdmin();
       match /days/{day} {
         allow read: if signedIn();
-        allow create, update: if isAdmin() && notFuture(year) && request.resource.data.year == int(year);
+        allow create: if isAdmin() && notFuture(year) && request.resource.data.year == int(year);
+        allow update: if isAdmin() && request.resource.data.year == int(year) && (notFuture(year) || request.resource.data.active == false);
+        // La visitante solo puede marcar la tarjeta como abierta (campos opened y openedAt).
+        allow update: if signedIn() && notFuture(year)
+          && resource.data.active == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['opened', 'openedAt'])
+          && request.resource.data.opened == true;
         allow delete: if isAdmin();
       }
     }

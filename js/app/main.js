@@ -10,8 +10,11 @@
 
   const state = {
     settings: { ...OLC.DEFAULT_SETTINGS },
-    cards: [], letters: [], opened: new Set(), uid: null, ready: false
+    cards: [], letters: [], progress: new Set(), uid: null, ready: false, entered: false
   };
+  const opened = () => cal.openedSet(state.cards, state.progress);
+  // Espera el primer resultado de una escucha en tiempo real.
+  const firstOf = start => new Promise((resolve, reject) => start(resolve, reject));
 
   async function ensureSession() {
     await OLC.authReady;
@@ -19,34 +22,66 @@
     state.uid = auth.currentUser.uid;
   }
 
-  async function loadPublicData() {
-    await ensureSession();
-    const snap = await db.collection("settings").doc("main").get();
-    if (snap.exists) state.settings = { ...state.settings, ...snap.data() };
+  function applySettings(data) {
+    state.settings = { ...OLC.DEFAULT_SETTINGS, ...data };
     state.settings.totalDays = Math.min(31, Math.max(1, Number(state.settings.totalDays) || 24));
     content.renderSettings(state.settings, cal.year);
+    OLC.scratch.renderScratch(state.settings.scratchCards);
+    if (state.entered) draw();
+  }
+
+  async function loadPublicData() {
+    await ensureSession();
+    await cal.resolveYear();
+    // Tiempo real: configuración (textos, música, portada, clave...).
+    await firstOf((ok, fail) => {
+      let first = true;
+      db.collection("settings").doc("main").onSnapshot(snap => {
+        applySettings(snap.exists ? snap.data() : {});
+        if (first) { first = false; ok(); }
+      }, err => { if (first) { first = false; fail(err); } else console.error(err); });
+    });
+    OLC.scratch.renderReveal();
+    // Tiempo real: si el administrador cambia el calendario activo, la página se ajusta sola.
+    cal.watchYears(async () => {
+      if (!state.entered) { content.renderSettings(state.settings, cal.year); return; }
+      state.progress = await cal.loadProgress(state.uid).catch(() => new Set());
+      content.renderSettings(state.settings, cal.year);
+      watchCards();
+    });
     state.ready = true;
   }
 
+  function watchCards() {
+    cal.watchCards(cards => { state.cards = cards; draw(); });
+  }
+
   async function enterApp() {
-    const [cards, opened, letters] = await Promise.all([
-      cal.loadCards(), cal.loadProgress(state.uid), content.loadLetters().catch(() => [])
+    state.progress = await cal.loadProgress(state.uid).catch(() => new Set());
+    state.entered = true;
+    // Tiempo real: tarjetas del calendario y cartas especiales.
+    await Promise.all([
+      firstOf(ok => { let f = true; cal.watchCards(cards => { state.cards = cards; if (state.entered) draw(); if (f) { f = false; ok(); } }); }),
+      firstOf(ok => { let f = true; content.watchLetters(l => { state.letters = l; draw(); if (f) { f = false; ok(); } }); })
     ]);
-    Object.assign(state, { cards, opened, letters });
     $("loginView").classList.add("hidden");
     $("appView").classList.remove("hidden");
+    content.renderSettings(state.settings, cal.year);
     draw();
+    cal.startClock(() => state.cards, draw);
+    OLC.idle.start(async () => { access.forget(); await auth.signOut(); location.reload(); });
   }
 
   function draw() {
-    cal.render({ cards: state.cards, opened: state.opened, totalDays: state.settings.totalDays, onOpen: openGift });
-    content.renderMemories(state.cards, state.opened);
-    content.renderLetters(state.letters, state.cards, state.opened, cal.year);
+    const set = opened();
+    cal.render({ cards: state.cards, opened: set, totalDays: state.settings.totalDays, onOpen: openGift });
+    content.renderMemories(state.cards, set);
+    content.renderLetters(state.letters, state.cards, set, cal.year);
   }
 
   async function openGift(card, btn) {
     const day = Number(card.day);
-    const first = !state.opened.has(day);
+    const first = !opened().has(day);
     if (first) {
       btn.classList.add("is-opening");
       const r = btn.getBoundingClientRect();
@@ -55,9 +90,11 @@
     }
     content.openModal(content.dayLabel(day, cal.year), card.title || "Una sorpresa para ti", content.cardHtml(card), content.stickerIndex(card));
     if (first) {
-      state.opened.add(day);
+      state.progress.add(day);
+      card.opened = true;
       draw();
-      cal.saveProgress(state.uid, state.opened).catch(err => console.error("No se guardó el progreso:", err));
+      cal.markCardOpened(card).catch(err => console.error("No se marcó la tarjeta como abierta:", err));
+      cal.saveProgress(state.uid, state.progress).catch(err => console.error("No se guardó el progreso:", err));
     }
   }
 

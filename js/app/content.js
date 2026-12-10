@@ -1,7 +1,7 @@
 // Portada, cartitas, música, recuerdos y ventana de sorpresa.
 // Todo lo que se guarda en Configuración (panel) se muestra aquí.
 (function () {
-  const { $, escapeHtml, safeUrl, pad, sticker, embedUrl, embedHtml, iframeHtml, HERO_IMAGES } = OLC.helpers;
+  const { $, escapeHtml, safeUrl, pad, sticker, embedUrl, embedFrom, embedHtml, iframeHtml, HERO_IMAGES } = OLC.helpers;
   const TYPE_LABEL = { letter: "Carta", note: "Nota", photo: "Fotografía", music: "Canción", video: "Video", gift: "Regalo" };
   let cfg = { ...OLC.DEFAULT_SETTINGS };
 
@@ -23,13 +23,15 @@
     const hasTitle = !!cfg.songTitle, hasArtist = !!cfg.songArtist;
     $("songTitle").textContent = cfg.songTitle || ""; $("songTitle").classList.toggle("hidden", !hasTitle);
     $("songArtist").textContent = cfg.songArtist ? `de ${cfg.songArtist}` : ""; $("songArtist").classList.toggle("hidden", !hasArtist);
-    const embed = embedUrl(cfg.playlistUrl);
+    const code = cfg.playlistEmbed || cfg.playlistUrl;
+    const embed = embedFrom(code);
     const box = $("musicEmbed");
     box.className = `music-embed${embed && embed.kind === "video" ? " video" : ""}${embed ? "" : " hidden"}`;
     box.innerHTML = iframeHtml(embed);
-    const link = safeUrl(cfg.playlistUrl);
+    // Con reproductor no hace falta el botón; solo se muestra para un enlace suelto no incrustable.
+    const link = /<iframe/i.test(code || "") ? "" : safeUrl(code);
     $("playlistLink").href = link || "#";
-    $("playlistLink").classList.toggle("disabled-link", !link);
+    $("playlistLink").classList.toggle("hidden", !link || !!embed);
 
     // Cierre
     $("closingMessage").textContent = cfg.closingMessage || "";
@@ -41,9 +43,10 @@
       : days === 1 ? "¡Mañana es Navidad! ✦" : days === 0 ? "¡Hoy es Navidad! ✦" : "";
   }
 
-  async function loadLetters() {
-    const snap = await OLC.fb.db.collection("specialLetters").where("active", "==", true).get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Tiempo real: cartas especiales activas.
+  function watchLetters(cb) {
+    return OLC.fb.db.collection("specialLetters").where("active", "==", true).onSnapshot(
+      snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err => { console.error(err); cb([]); });
   }
 
   // Cartitas = cartas especiales + las tarjetas de tipo "Carta" que ya abriste.
@@ -84,13 +87,20 @@
   function cardHtml(card) {
     let html = `<p>${escapeHtml(card.message || "Preparé esta pequeña sorpresa especialmente para ti.").replace(/\n/g, "<br>")}</p>`;
     const imgs = (card.images || []).map(safeUrl).filter(Boolean);
-    if (imgs.length) html += `<div class="modal-gallery">${imgs.map(u => `<img src="${escapeHtml(u)}" alt="Recuerdo especial" loading="lazy">`).join("")}</div>`;
-    const media = safeUrl(card.mediaUrl);
-    if (media) {
-      const embed = ["music", "video"].includes(card.type) ? embedUrl(media) : null;
+    const gallery = imgs.length ? `<div class="modal-gallery">${imgs.map(u => `<img src="${escapeHtml(u)}" alt="Recuerdo especial" loading="lazy">`).join("")}</div>` : "";
+    const code = card.mediaEmbed || card.mediaUrl || "";
+    const isCode = /<iframe/i.test(code);
+    const embed = ["music", "video"].includes(card.type) || isCode ? embedFrom(code) : null;
+    const plain = isCode ? "" : safeUrl(code);
+    if (embed && gallery) {
+      // Reproductor e imagen en la misma fila.
+      html += `<div class="modal-media-row">${embedHtml(embed, "modal-embed")}${gallery}</div>`;
+    } else {
+      html += (embed ? embedHtml(embed, "modal-embed") : "") + gallery;
+    }
+    if (plain && !embed) {
       const text = { music: "Escuchar nuestra canción ♫", video: "Ver nuestro video" }[card.type] || "Abrir sorpresa";
-      if (embed) html += embedHtml(embed, "modal-embed");
-      html += `<p><a href="${escapeHtml(media)}" target="_blank" rel="noopener">${text}</a></p>`;
+      html += `<p><a href="${escapeHtml(plain)}" target="_blank" rel="noopener">${text}</a></p>`;
     }
     if (card.type === "gift") html += `<p class="gift-note"><img src="${sticker(5)}" alt="">Este vale es tuyo. Cóbralo cuando quieras ♡</p>`;
     return html;
@@ -115,5 +125,5 @@
 
   const dayLabel = (day, year) => `Día ${pad(day)} de diciembre de ${year}`;
 
-  OLC.content = { renderSettings, loadLetters, renderLetters, renderMemories, cardHtml, openModal, setupModal, dayLabel, stickerIndex };
+  OLC.content = { renderSettings, watchLetters, renderLetters, renderMemories, cardHtml, openModal, setupModal, dayLabel, stickerIndex };
 })();
