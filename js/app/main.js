@@ -77,6 +77,7 @@
     cal.render({ cards: state.cards, opened: set, totalDays: state.settings.totalDays, onOpen: openGift });
     content.renderMemories(state.cards, set);
     content.renderLetters(state.letters, state.cards, set, cal.year);
+    OLC.sky.render(set, state.settings.totalDays, state.settings);
   }
 
   async function openGift(card, btn) {

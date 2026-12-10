@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/calendar.css">
   <link rel="stylesheet" href="css/modal.css">
+  <link rel="stylesheet" href="css/sky.css">
   <!-- Firebase (compat): scripts normales, funcionan abriendo el archivo con doble clic -->
   <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
@@ -29,6 +30,7 @@
   <script defer src="js/app/calendar.js"></script>
   <script defer src="js/app/content.js"></script>
   <script defer src="js/app/scratch.js"></script>
+  <script defer src="js/app/sky.js"></script>
   <script defer src="js/app/main.js"></script>
 </head>
 <body>
@@ -57,7 +59,7 @@
       <a class="brand" href="#inicio"><img src="assets/stickers/02-gorrito.png" alt="" aria-hidden="true"><span class="brand-text">our little christmas <span aria-hidden="true">♡</span></span></a>
       <button id="menuToggle" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
       <nav id="mainNav" class="main-nav">
-        <a href="#calendario">Calendario</a><a href="#cartas">Cartitas</a><a href="#musica">Música</a><a href="#recuerdos">Recuerdos</a>
+        <a href="#calendario">Calendario</a><a href="#cielo">Cielo</a><a href="#cartas">Cartitas</a><a href="#musica">Música</a><a href="#recuerdos">Recuerdos</a>
         <button id="logoutButton" class="nav-logout">Salir</button>
       </nav>
     </header>
@@ -114,7 +116,23 @@
         </div>
       </section>
 
-      <section id="cartas" class="section band">
+      <section id="cielo" class="section band">
+        <div class="wrap">
+          <h2 class="section-title">Nuestro cielo de diciembre</h2>
+          <p class="section-sub">Cada sorpresa abierta desbloquea una estrella. Al finalizar el calendario se forma nuestra constelación.</p>
+          <div id="skyCard" class="sky-card">
+            <div class="sky-head"><span>✦ Estrellas encendidas</span><strong><span id="skyCount">0</span> de <span id="skyTotal">24</span></strong></div>
+            <svg id="skySvg" class="sky-svg" viewBox="0 0 600 420" role="img" aria-label="Cielo de diciembre con las estrellas encendidas"></svg>
+            <p id="skyHint" class="sky-hint"></p>
+            <div id="skyDedication" class="sky-dedication" aria-live="polite">
+              <p id="skyDedicationText"></p>
+              <span>— nuestra constelación ♡</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="cartas" class="section">
         <div class="wrap split">
           <div><h2 class="section-title left">Cartitas para ti</h2><p class="section-sub left">Palabras que merecen quedarse escritas.</p></div>
           <div id="lettersList" class="letter-list"></div>

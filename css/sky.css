@@ -1,0 +1,27 @@
+/* Nuestro cielo de diciembre */
+.sky-card{position:relative;max-width:900px;margin:0 auto;padding:clamp(18px,3vw,32px);border-radius:28px;
+  background:radial-gradient(120% 90% at 50% 0%,#2c3d6b 0%,var(--navy) 55%,#0e1529 100%);color:#fff;
+  box-shadow:0 24px 50px -22px #0e1529cc;overflow:hidden}
+.sky-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;font-weight:700;color:#d9e2ff}
+.sky-head strong{font-family:var(--display);font-size:1.4rem;color:var(--gold)}
+.sky-svg{display:block;width:100%;height:auto;margin-top:8px}
+.sky-dust{fill:#fff;opacity:.35;animation:skyTwinkle 3.5s ease-in-out infinite;animation-delay:var(--d)}
+.sky-star path{transition:fill .4s}
+.sky-star.off path{fill:#ffffff38}
+.sky-star.on path{fill:var(--gold);filter:drop-shadow(0 0 6px #f2c14ecc)}
+.sky-star.on{animation:skyPop .6s ease-out both;animation-delay:calc(var(--i) * 25ms)}
+.sky-glow{fill:#f2c14e33;animation:skyTwinkle 2.6s ease-in-out infinite}
+.sky-star text{font:700 11px var(--body);fill:#ffffff70;text-anchor:middle}
+.sky-star.on text{fill:#ffe9b0}
+.sky-line{fill:none;stroke:#ffe9b0;stroke-width:1.6;stroke-dasharray:4 5;opacity:.85}
+.sky-line.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:skyDraw 3s ease-in-out forwards}
+.sky-hint{margin:6px 0 0;text-align:center;color:#c7d2f5;font-weight:600}
+.sky-dedication{max-height:0;opacity:0;overflow:hidden;text-align:center;transition:max-height .8s ease,opacity .8s ease .4s}
+.sky-dedication.show{max-height:600px;opacity:1}
+.sky-dedication p{font-family:var(--display);font-size:clamp(1.15rem,2.4vw,1.6rem);line-height:1.4;max-width:30em;margin:14px auto 4px;color:#fff;white-space:pre-line}
+.sky-dedication span{color:var(--gold);font-weight:800}
+@keyframes skyTwinkle{0%,100%{opacity:.25}50%{opacity:.9}}
+@keyframes skyPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes skyDraw{to{stroke-dashoffset:0}}
+.sky-star{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.sky-dust,.sky-glow,.sky-star.on,.sky-line.draw{animation:none}.sky-line.draw{stroke-dashoffset:0}}

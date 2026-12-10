@@ -32,6 +32,7 @@
     $("welcomeMessage").value = s.welcomeMessage;
     $("totalDays").value = days = Number(s.totalDays) || D.totalDays;
     $("closingMessage").value = s.closingMessage;
+    $("skyDedication").value = s.skyDedication || D.skyDedication;
     $("songTitle").value = s.songTitle || "";
     $("songArtist").value = s.songArtist || "";
     $("playlistText").value = s.playlistDescription || "";
@@ -104,6 +105,7 @@
           heroImage: Number($("heroImage").value) || 1,
           totalDays,
           closingMessage: $("closingMessage").value.trim(),
+          skyDedication: $("skyDedication").value.trim(),
           songTitle: $("songTitle").value.trim(),
           songArtist: $("songArtist").value.trim(),
           playlistDescription: $("playlistText").value.trim(),

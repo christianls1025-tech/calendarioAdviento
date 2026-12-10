@@ -48,7 +48,7 @@ OLC.helpers = {
   sticker(i) { const l = OLC.helpers.STICKERS; return l[((Number(i) || 0) % l.length + l.length) % l.length]; },
 
   // Fotos de portada disponibles (Configuración → Foto de portada)
-  HERO_IMAGES: ["assets/images/snoopy.jpg", "assets/images/snoopy2.jpg", "assets/images/snoopy3.jpg"],
+  HERO_IMAGES: ["assets/images/snoopy.jpg", "assets/images/snoopy2.jpg", "assets/images/snoopy3.jpg", "assets/images/snoopy4.jpg", "assets/images/snoopy5.jpg", "assets/images/snoopy6.jpg", "assets/images/snoopy7.jpg", "assets/images/snoopy8.jpg"],
 
   // Convierte un enlace de Spotify o YouTube en un reproductor incrustado.
   embedUrl(value) {
@@ -176,6 +176,7 @@ OLC.DEFAULT_SETTINGS = {
   ],
   playlistDescription: "Hay canciones que se sienten como un abrazo.",
   closingMessage: "Mi lugar favorito siempre será contigo.",
+  skyDedication: "Cada estrella de este cielo es un día en que pensé en ti. Gracias por iluminar mi diciembre, y todos mis días ♡",
   pinConfigured: false
 };
 
