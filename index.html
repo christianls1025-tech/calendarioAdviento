@@ -175,7 +175,12 @@
         <div class="wrap">
           <h2 class="section-title">Fotografías que se revelan</h2>
           <p class="section-sub">Toca cada recuerdo para verlo con claridad.</p>
-          <div id="revealGrid" class="reveal-grid"></div>
+          <div class="reveal-carousel">
+            <button type="button" class="reveal-nav prev" aria-label="Fotos anteriores">‹</button>
+            <div id="revealGrid" class="reveal-track"></div>
+            <button type="button" class="reveal-nav next" aria-label="Fotos siguientes">›</button>
+          </div>
+          <div id="revealDots" class="reveal-dots" aria-hidden="true"></div>
         </div>
       </section>
 

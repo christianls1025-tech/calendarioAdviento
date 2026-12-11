@@ -114,7 +114,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 }
 
 /* Tarjetas para rascar */
-.scratch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(18px,3vw,34px);max-width:1000px;margin:0 auto}
+.scratch-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(18px,3vw,34px);max-width:1000px;margin:0 auto}
+.scratch-grid .scratch-card{flex:0 1 300px;width:100%;max-width:360px}
 .scratch-card{position:relative;aspect-ratio:4/3;border-radius:24px;border:3px solid var(--red);background:var(--white);box-shadow:var(--shadow),0 8px 0 #8e0c2033;overflow:hidden;user-select:none;-webkit-user-select:none}
 .scratch-prize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 18px;text-align:center;background:radial-gradient(circle at 50% 0,#fff3d1,#fff 70%)}
 .scratch-prize img{width:56px;height:56px;object-fit:contain}
@@ -125,7 +126,24 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .scratch-card.done .scratch-tag{background:var(--gold);color:var(--ink)}
 
 /* Fotografías que se revelan */
-.reveal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:clamp(18px,3vw,34px);max-width:1000px;margin:0 auto}
+.reveal-carousel{position:relative;display:flex;align-items:center;gap:10px;max-width:1060px;margin:0 auto}
+.reveal-track{--gap:clamp(18px,3vw,34px);flex:1;min-width:0;display:flex;gap:var(--gap);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:14px 6px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.reveal-track::-webkit-scrollbar{display:none}
+.reveal-track .reveal-photo{flex:0 0 calc((100% - 2 * var(--gap)) / 3);scroll-snap-align:start}
+.reveal-carousel.static .reveal-track{justify-content:center}
+.reveal-carousel.static .reveal-nav{visibility:hidden}
+.reveal-nav{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--red);color:#fff;font-size:1.8rem;line-height:1;cursor:pointer;box-shadow:0 6px 14px #8e0c2044;transition:transform .2s,opacity .2s}
+.reveal-nav:hover:not(:disabled){transform:scale(1.08)}
+.reveal-nav:disabled{opacity:.3;cursor:default}
+.reveal-dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.reveal-dots i{width:9px;height:9px;border-radius:50%;background:#c8102e40;transition:background .2s,transform .2s}
+.reveal-dots i.on{background:var(--red);transform:scale(1.25)}
+@media(max-width:700px){
+  .reveal-carousel{gap:6px}
+  .reveal-track .reveal-photo{flex-basis:100%;scroll-snap-align:center}
+  .reveal-track{padding-inline:4%}
+  .reveal-nav{width:36px;height:36px;font-size:1.4rem}
+}
 .reveal-photo{position:relative;display:block;width:100%;padding:10px 10px 38px;border:0;border-radius:8px;background:var(--white);box-shadow:0 10px 24px #3a0d1433;transform:rotate(var(--tilt,0deg));transition:transform .3s;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .reveal-photo:hover{transform:rotate(0) scale(1.03)}
 .reveal-photo img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px;filter:blur(18px) saturate(.5) brightness(1.08);transform:scale(1.08);transition:filter 1.4s ease,transform 1.4s ease}

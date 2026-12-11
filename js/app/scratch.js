@@ -75,12 +75,20 @@
   const NAMES = ["1 (1)", "1 (2)", "1 (3)"], EXT = ["jpeg", "jpg", "png", "webp"];
   const src = (n, e) => `assets/nosotros/${encodeURIComponent(n)}.${e}`;
 
-  function renderReveal() {
+  const revealed = new Set();   // fotos ya reveladas (no se vuelven a tapar al actualizar)
+  let revealKey = null, navReady = false;
+
+  function renderReveal(photos) {
     const box = $("revealGrid");
-    if (box.childElementCount) return;
-    box.innerHTML = NAMES.map((n, i) =>
-      `<button type="button" class="reveal-photo" style="--tilt:${[-2, 1.5, -1][i]}deg" aria-label="Revelar fotografía ${i + 1}"><span class="frame"><img src="${src(n, EXT[0])}" data-n="${i}" data-e="0" alt="Recuerdo ${i + 1}" loading="lazy"><span class="veil"><b>✨</b>Toca para revelar</span></span></button>`).join("");
-    box.querySelectorAll("img").forEach(img => img.addEventListener("error", () => {
+    const list = photos && photos.length
+      ? photos.map((p, i) => ({ key: p.id, url: p.url, i }))
+      : NAMES.map((n, i) => ({ key: "local-" + i, url: src(n, EXT[0]), local: n, i }));
+    const key = list.map(p => p.key).join("|");
+    if (key === revealKey) return;
+    revealKey = key;
+    box.innerHTML = list.map(p =>
+      `<button type="button" class="reveal-photo${revealed.has(p.key) ? " on" : ""}" data-key="${escapeHtml(p.key)}" style="--tilt:${[-2, 1.5, -1][p.i % 3]}deg" aria-label="Revelar fotografía ${p.i + 1}"><span class="frame"><img src="${escapeHtml(p.url)}" ${p.local ? `data-n="${p.i}" data-e="0"` : ""} alt="Recuerdo ${p.i + 1}" loading="lazy"><span class="veil"><b>✨</b>Toca para revelar</span></span></button>`).join("");
+    box.querySelectorAll("img[data-n]").forEach(img => img.addEventListener("error", () => {
       const next = Number(img.dataset.e) + 1;
       if (next < EXT.length) { img.dataset.e = next; img.src = src(NAMES[Number(img.dataset.n)], EXT[next]); }
       else { img.closest(".reveal-photo").classList.add("missing"); img.src = sticker(Number(img.dataset.n) + 1); }
@@ -88,9 +96,37 @@
     box.querySelectorAll(".reveal-photo").forEach(b => b.addEventListener("click", () => {
       if (b.classList.contains("on")) return;
       b.classList.add("on");
+      revealed.add(b.dataset.key);
       const r = b.getBoundingClientRect();
       if (OLC.effects && OLC.effects.confetti) OLC.effects.confetti(r.left + r.width / 2, r.top + r.height / 3);
     }));
+    box.scrollLeft = 0;
+    setupNav();
+    updateNav();
+  }
+
+  // ---------- Carrusel: 3 fotos a la vez (1 en celular) ----------
+  const perView = () => window.matchMedia("(max-width: 700px)").matches ? 1 : 3;
+  const step = () => { const b = $("revealGrid"), f = b.firstElementChild; return f ? f.getBoundingClientRect().width + parseFloat(getComputedStyle(b).columnGap || 0) : b.clientWidth; };
+
+  function updateNav() {
+    const box = $("revealGrid"), total = box.childElementCount, pv = perView();
+    const pages = Math.max(1, total - pv + 1), idx = Math.min(pages - 1, Math.round(box.scrollLeft / (step() || 1)));
+    const wrap = box.closest(".reveal-carousel");
+    wrap.classList.toggle("static", total <= pv);
+    wrap.querySelector(".prev").disabled = idx <= 0;
+    wrap.querySelector(".next").disabled = idx >= pages - 1;
+    $("revealDots").innerHTML = total > pv ? Array.from({ length: pages }, (_, i) => `<i class="${i === idx ? "on" : ""}"></i>`).join("") : "";
+  }
+
+  function setupNav() {
+    if (navReady) return;
+    navReady = true;
+    const box = $("revealGrid"), wrap = box.closest(".reveal-carousel");
+    wrap.querySelector(".prev").addEventListener("click", () => box.scrollBy({ left: -step(), behavior: "smooth" }));
+    wrap.querySelector(".next").addEventListener("click", () => box.scrollBy({ left: step(), behavior: "smooth" }));
+    let t; box.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(updateNav, 60); }, { passive: true });
+    window.addEventListener("resize", updateNav);
   }
 
   OLC.scratch = { renderScratch, renderReveal };

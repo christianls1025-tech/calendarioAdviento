@@ -11,6 +11,7 @@ OLC.idle = (function () {
     firing = true;
     stop();
     try {
+      OLC.helpers.closeAllModals();             // primero se cierra cualquier ventana abierta
       if (window.Swal) {
         await Swal.fire({
           icon: "info", title: "Cerrando sesión",

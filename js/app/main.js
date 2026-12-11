@@ -41,7 +41,11 @@
         if (first) { first = false; ok(); }
       }, err => { if (first) { first = false; fail(err); } else console.error(err); });
     });
-    OLC.scratch.renderReveal();
+    OLC.scratch.renderReveal([]);
+    // Tiempo real: fotos de «Fotografías que se revelan» subidas desde el panel.
+    db.collection("revealPhotos").orderBy("order").onSnapshot(
+      snap => OLC.scratch.renderReveal(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      err => console.error(err));
     // Tiempo real: si el administrador cambia el calendario activo, la página se ajusta sola.
     cal.watchYears(async () => {
       if (!state.entered) { content.renderSettings(state.settings, cal.year); return; }
@@ -69,7 +73,7 @@
     content.renderSettings(state.settings, cal.year);
     draw();
     cal.startClock(() => state.cards, draw);
-    OLC.idle.start(async () => { access.forget(); await auth.signOut(); location.reload(); });
+    OLC.idle.start(async () => { OLC.helpers.closeAllModals(); access.forget(); await auth.signOut(); location.reload(); });
   }
 
   function draw() {
@@ -127,6 +131,7 @@
   });
 
   $("logoutButton").addEventListener("click", async () => {
+    OLC.helpers.closeAllModals();
     access.forget();
     await auth.signOut();
     location.reload();
@@ -137,6 +142,8 @@
   });
   $("mainNav").querySelectorAll("a").forEach(a => a.addEventListener("click", () => $("mainNav").classList.remove("open")));
   content.setupModal();
+  // Si la sesión termina por cualquier motivo (otra pestaña, expiración…), se cierra todo lo abierto.
+  auth.onAuthStateChanged(user => { if (!user) OLC.helpers.closeAllModals(); });
 
   (async () => {
     try {

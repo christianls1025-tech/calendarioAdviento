@@ -44,7 +44,56 @@
     box.classList.toggle("hidden", ok);
     box.textContent = ok ? "" : `Estás viendo ${year} en modo lectura. Solo se pueden crear o editar tarjetas del año actual (${currentYear()}, según el reloj de tu computadora).`;
     $("newCardButton").disabled = !ok;
+    renderToggleAll();
     $("cardsIntro").textContent = ok ? `Una sorpresa para cada día de diciembre de ${year}.` : `Tarjetas de diciembre de ${year}.`;
+  }
+
+  // ---------- Activar / desactivar todas ----------
+  const anyActive = () => cards.some(c => c.active !== false);
+  function renderToggleAll() {
+    const btn = $("toggleAllCards");
+    if (!btn) return;
+    btn.textContent = anyActive() ? "Desactivar todas" : "Activar todas";
+    btn.disabled = !canEdit() || !cards.length;
+    const del = $("deleteAllCards");
+    if (del) del.disabled = !canEdit() || !cards.length;
+  }
+
+  async function deleteAll() {
+    if (!canEdit() || !cards.length) return;
+    const n = cards.length;
+    if (!(await OLC.helpers.confirmDanger(`¿Borrar las ${n} tarjetas de ${year}?`, "Se eliminarán todas las tarjetas del calendario, con sus textos y fotos."))) return;
+    const btn = $("deleteAllCards");
+    btn.disabled = true; btn.textContent = "Borrando…";
+    try {
+      await OLC.helpers.deleteDocs(cards.map(c => days(year).doc(c.id)));
+      closeEditor();
+      await onChange();
+      toast(`${n} tarjetas eliminadas`);
+    } catch (err) { console.error(err); toast(firebaseMessage(err)); }
+    finally { btn.textContent = "🗑 Borrar todas"; renderToggleAll(); }
+  }
+
+  async function toggleAll() {
+    if (!canEdit() || !cards.length) return;
+    const activate = !anyActive();
+    const ok = await OLC.helpers.confirmAsk(activate
+      ? { title: `¿Activar las ${cards.length} tarjetas?`, text: `Volverán a aparecer en el calendario de ${year}.`, confirm: "Sí, activar todas", icon: "question" }
+      : { title: `¿Desactivar las ${cards.length} tarjetas?`, text: `Dejarán de verse en el calendario de ${year} hasta que las actives de nuevo.`, confirm: "Sí, desactivar todas", icon: "warning", danger: true });
+    if (!ok) return;
+    const btn = $("toggleAllCards");
+    btn.disabled = true; btn.textContent = "Guardando…";
+    try {
+      const ts = OLC.fb.ts();
+      for (let i = 0; i < cards.length; i += 450) {          // Firestore: máximo 500 cambios por lote
+        const batch = OLC.fb.db.batch();
+        cards.slice(i, i + 450).forEach(c => batch.update(days(year).doc(c.id), { active: activate, updatedAt: ts }));
+        await batch.commit();
+      }
+      await onChange();
+      toast(activate ? "Todas las tarjetas están activas ♡" : "Todas las tarjetas están desactivadas");
+    } catch (err) { console.error(err); toast(firebaseMessage(err)); }
+    finally { renderToggleAll(); }
   }
 
   // ---------- Mapa de días ----------
@@ -202,6 +251,8 @@
   function setup(changed) {
     onChange = changed;
     $("newCardButton").addEventListener("click", () => openEditor());
+    $("toggleAllCards").addEventListener("click", toggleAll);
+    $("deleteAllCards").addEventListener("click", deleteAll);
     $("editorClose").addEventListener("click", closeEditor);
     $("cancelCard").addEventListener("click", closeEditor);
     $("cardActive").addEventListener("change", syncOpened);
@@ -220,7 +271,7 @@
     });
 
     // Zona para soltar fotos
-    const dz = document.querySelector(".dropzone");
+    const dz = document.querySelector("#cardEditor .dropzone");
     ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, () => dz.classList.add("drag")));
     ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove("drag")));
     $("cardImages").addEventListener("change", () => {
@@ -284,7 +335,8 @@
 
     $("deleteCard").addEventListener("click", async () => {
       const id = $("cardId").value;
-      if (!id || !canEdit() || !confirm("¿Eliminar definitivamente esta tarjeta?")) return;
+      if (!id || !canEdit()) return;
+      if (!(await OLC.helpers.confirmAsk({ title: "¿Eliminar esta tarjeta?", text: "Se borrará definitivamente, con su texto y sus fotos.", confirm: "Sí, eliminar", icon: "warning", danger: true }))) return;
       try { await days(year).doc(id).delete(); closeEditor(); await onChange(); toast("Tarjeta eliminada"); }
       catch (err) { console.error(err); $("cardFormMessage").textContent = firebaseMessage(err); }
     });

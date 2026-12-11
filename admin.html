@@ -29,6 +29,7 @@
   <script defer src="js/utils/idle.js"></script>
   <script defer src="js/admin/cards.js"></script>
   <script defer src="js/admin/settings.js"></script>
+  <script defer src="js/admin/photos.js"></script>
   <script defer src="js/admin/main.js"></script>
 </head>
 <body class="admin-body">
@@ -56,6 +57,7 @@
       <nav class="side-nav">
         <a class="side-link" href="#dashboard"><i aria-hidden="true">🏠</i><span>Resumen</span></a>
         <a class="side-link" href="#cards"><i aria-hidden="true">🎁</i><span>Tarjetas</span></a>
+        <a class="side-link" href="#photos"><i aria-hidden="true">📸</i><span>Fotos</span></a>
         <a class="side-link" href="#settings"><i aria-hidden="true">⚙️</i><span>Configuración</span></a>
         <a class="side-link" href="index.html" target="_blank" rel="noopener"><i aria-hidden="true">👀</i><span>Ver página</span></a>
       </nav>
@@ -95,7 +97,11 @@
       <section id="cards" class="admin-section">
         <div class="admin-toolbar">
           <div><h2>Tarjetas del calendario</h2><p id="cardsIntro">Una sorpresa para cada día de diciembre.</p></div>
-          <button id="newCardButton" class="button button-red">＋ Nueva tarjeta</button>
+          <div class="toolbar-actions">
+            <button id="deleteAllCards" class="button button-danger" type="button">🗑 Borrar todas</button>
+            <button id="toggleAllCards" class="button button-outline" type="button">Desactivar todas</button>
+            <button id="newCardButton" class="button button-red">＋ Nueva tarjeta</button>
+          </div>
         </div>
         <div id="yearNotice" class="notice hidden"></div>
 
@@ -125,6 +131,22 @@
         </div>
         <p id="filterCount" class="filter-count"></p>
         <div id="adminCards" class="admin-card-list"><p class="muted">Cargando…</p></div>
+      </section>
+
+      <section id="photos" class="admin-section">
+        <div class="admin-toolbar">
+          <div><h2>Fotografías que se revelan</h2><p>Se muestran en un carrusel: 3 a la vez en computadora y 1 en el celular.</p></div>
+          <button id="deleteAllPhotos" class="button button-danger" type="button">🗑 Borrar todas las fotos</button>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Tus fotos <small><span id="revealCount">0</span> subidas · se guardan al instante</small></h3>
+          <label id="revealDrop" class="dropzone" for="revealFiles">
+            <input id="revealFiles" type="file" accept="image/*" multiple>
+            <b aria-hidden="true">📸</b><span>Toca o arrastra tus fotos aquí</span>
+            <small class="hint">Puedes elegir varias a la vez. Se comprimen solas.</small>
+          </label>
+          <div id="revealList" class="reveal-admin-list"></div>
+        </div>
       </section>
 
       <section id="settings" class="admin-section">

@@ -17,6 +17,55 @@ OLC.helpers = {
 
   // Reduce una foto a máx. 1000 px y la convierte en JPEG ligero (~100-200 KB)
   // para guardarla directamente en Firestore, sin necesidad de Storage.
+  // Confirmación fuerte para borrados masivos: hay que escribir BORRAR.
+  async confirmDanger(title, text) {
+    if (window.Swal) {
+      const r = await Swal.fire({
+        title, html: `${text}<br><br><b>Esta acción no se puede deshacer.</b><br>Escribe <b>BORRAR</b> para confirmar.`,
+        icon: "warning", input: "text", inputPlaceholder: "BORRAR", showCancelButton: true,
+        confirmButtonText: "Sí, borrar todo", cancelButtonText: "Cancelar", confirmButtonColor: "#b3261e", reverseButtons: true,
+        preConfirm: v => { if (String(v || "").trim().toUpperCase() !== "BORRAR") { Swal.showValidationMessage("Escribe BORRAR para continuar"); return false; } return true; }
+      });
+      return r.isConfirmed;
+    }
+    return String(prompt(`${title}\n${text}\nEsta acción no se puede deshacer. Escribe BORRAR para confirmar.`) || "").trim().toUpperCase() === "BORRAR";
+  },
+
+  // Cierra todo lo que esté abierto (modales, alertas y menú) al terminar la sesión.
+  closeAllModals() {
+    document.querySelectorAll(".modal").forEach(m => m.classList.add("hidden"));
+    const mc = document.getElementById("modalContent");
+    if (mc) mc.innerHTML = "";                    // detiene videos o música de la sorpresa
+    const nav = document.getElementById("mainNav");
+    if (nav) nav.classList.remove("open");
+    if (window.Swal && Swal.isVisible()) Swal.close();
+    if (window.jQuery && jQuery.fn && jQuery.fn.select2) jQuery(".select2-hidden-accessible").select2("close");
+    document.body.style.overflow = "";
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  },
+
+  // Confirmación sencilla con SweetAlert2 (quitar una foto, borrar una tarjeta, activar/desactivar).
+  async confirmAsk({ title, text, confirm = "Sí, continuar", icon = "question", danger = false }) {
+    if (window.Swal) {
+      const r = await Swal.fire({
+        title, text, icon, showCancelButton: true, reverseButtons: true, focusCancel: danger,
+        confirmButtonText: confirm, cancelButtonText: "Cancelar",
+        confirmButtonColor: danger ? "#b3261e" : "#c8102e", cancelButtonColor: "#8a919d"
+      });
+      return r.isConfirmed;
+    }
+    return window.confirm(`${title}\n${text || ""}`);
+  },
+
+  // Borra documentos en lotes (Firestore admite 500 cambios por lote).
+  async deleteDocs(refs) {
+    for (let i = 0; i < refs.length; i += 450) {
+      const batch = OLC.fb.db.batch();
+      refs.slice(i, i + 450).forEach(r => batch.delete(r));
+      await batch.commit();
+    }
+  },
+
   compressImage(file, maxSize = 1000) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();

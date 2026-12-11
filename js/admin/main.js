@@ -15,7 +15,7 @@
       await auth.signOut();
       return;
     }
-    if (!isAdmin) OLC.idle.stop();
+    if (!isAdmin) { OLC.idle.stop(); OLC.helpers.closeAllModals(); }
     $("adminLogin").classList.toggle("hidden", isAdmin);
     $("adminApp").classList.toggle("hidden", !isAdmin);
     if (isAdmin) start(user);
@@ -37,7 +37,7 @@
     } finally { if (btn) { btn.disabled = false; btn.textContent = "Iniciar sesión"; } }
   });
 
-  document.querySelectorAll("[data-logout]").forEach(b => b.addEventListener("click", () => auth.signOut()));
+  document.querySelectorAll("[data-logout]").forEach(b => b.addEventListener("click", () => { OLC.helpers.closeAllModals(); auth.signOut(); }));
 
   async function start(user) {
     $("adminUser").textContent = user.email;
@@ -64,6 +64,7 @@
       $("publishYear").addEventListener("click", togglePublish);
       OLC.adminCards.setup(refresh);
       OLC.adminSettings.setup();
+      OLC.adminPhotos.setup();
     }
     try { await OLC.adminSettings.load(); await enforceYears(); await refresh(); }
     catch (err) { console.error(err); $("publishHelp").textContent = firebaseMessage(err); }

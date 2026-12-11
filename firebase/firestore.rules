@@ -10,6 +10,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // La clave en texto: solo el administrador la ve.
+    // Fotos de «Fotografías que se revelan».
+    match /revealPhotos/{photo} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
     match /settings/access {
       allow read, write: if isAdmin();
     }

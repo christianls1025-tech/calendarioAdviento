@@ -27,6 +27,7 @@
 .admin-section{margin-bottom:clamp(40px,6vw,72px);scroll-margin-top:16px}
 .admin-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px 20px;margin-bottom:20px}
 .admin-toolbar h2{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3vw,2.2rem);color:var(--red);margin:0;line-height:1.1}
+.toolbar-actions{display:flex;flex-wrap:wrap;gap:12px}
 .admin-toolbar p{margin:4px 0 0;color:var(--muted);font-weight:600}
 .year-control{display:flex;align-items:center;gap:12px;margin:0;font-size:.95rem}
 .year-label{font-weight:800}
@@ -59,8 +60,9 @@
 .day-cell:disabled{opacity:.45;cursor:not-allowed}
 
 /* Filtros */
-.filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(4,minmax(130px,1fr)) auto;gap:12px 14px;align-items:end;margin-bottom:10px}
-.filters label{margin:0}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 14px;align-items:end;margin-bottom:10px}
+.filters .search-field{grid-column:span 2}
+.filters label{margin:0;min-width:0}
 .filters .button{align-self:end;margin-bottom:0;min-height:50px}
 .search-field input{padding-left:44px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8102e' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E") no-repeat 15px center/18px}
 .filter-count{margin:0 0 14px;font-weight:800;color:var(--muted);font-size:.88rem}
@@ -130,7 +132,6 @@
 
 /* ---------- Responsive ---------- */
 @media(max-width:1180px){
-  .filters{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .filters .search-field{grid-column:1/-1}
 }
 @media(max-width:900px){
@@ -155,7 +156,7 @@
   .editor-actions{flex-direction:column-reverse}
   .editor-actions .button{width:100%}
   .editor-actions #deleteCard{margin-right:0}
-  .publish-panel .button,.admin-toolbar > .button{width:100%}
+  .publish-panel .button,.admin-toolbar > .button,.toolbar-actions,.toolbar-actions .button{width:100%}
   .year-control{width:100%;justify-content:space-between}
 }
 
@@ -193,3 +194,11 @@
 .af-links a:hover{background:#ffffff4d}
 .af-copy{grid-column:1/-1;margin:0;padding-top:12px;border-top:1px dashed #ffffff55;text-align:center;font-size:.8rem;font-weight:700;color:#ffd7dc}
 @media(max-width:640px){.admin-footer{grid-template-columns:1fr;text-align:center}.af-sticker{margin:0 auto;width:72px}.af-right{display:none}}
+
+/* Fotografías que se revelan */
+.reveal-admin-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.reveal-admin-list figure{position:relative;margin:0;aspect-ratio:4/5;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:var(--snow)}
+.reveal-admin-list img{width:100%;height:100%;object-fit:cover;display:block}
+.reveal-admin-list button{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:#fff;color:var(--red);font-size:1.1rem;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 2px 6px #0003}
+.reveal-admin-list .hint{grid-column:1/-1;margin:0}
+.dropzone.busy{pointer-events:none;opacity:.7}
